@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, useSyncExternalStore } from "react";
 
 interface CountUpProps {
   value: number;
@@ -8,22 +8,25 @@ interface CountUpProps {
   caption: string;
 }
 
+function subscribeReducedMotion(onChange: () => void) {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export function CountUp({ value, suffix = "", caption }: CountUpProps) {
   const [displayed, setDisplayed] = useState(value);
   const ref = useRef<HTMLParagraphElement>(null);
   const hasRun = useRef(false);
+  // With reduced motion the figure is simply the final value: no counting.
+  const reduced = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (prefersReducedMotion) {
-      setDisplayed(value);
-      return;
-    }
+    if (!el || reduced) return;
 
     if (hasRun.current) return;
     hasRun.current = true;
@@ -57,7 +60,7 @@ export function CountUp({ value, suffix = "", caption }: CountUpProps) {
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [value]);
+  }, [value, reduced]);
 
   return (
     <div className="flex flex-col gap-2">
@@ -66,7 +69,7 @@ export function CountUp({ value, suffix = "", caption }: CountUpProps) {
         className="font-display font-bold text-[var(--type)] text-[clamp(2rem,4vw,3.2rem)] leading-[1.05] tracking-[-0.028em] tabular-nums"
         style={{ fontVariantNumeric: "tabular-nums" }}
       >
-        {displayed}
+        {reduced ? value : displayed}
         {suffix}
       </p>
       <p className="font-mono text-[9.5px] tracking-[0.18em] uppercase text-[var(--dim)] leading-snug max-w-[20ch]">
