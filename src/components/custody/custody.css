@@ -1,0 +1,981 @@
+/*
+ * Home page: one ribbon, drawn left to right.
+ *
+ * Two layouts share the same markup.
+ *   data-layout="h"   pinned window, stops hung above and below a horizontal
+ *                     ribbon, vertical scroll turned into sideways travel.
+ *                     Set by engine.ts.
+ *   anything else     a plain vertical list. This is what no-JS visitors,
+ *                     reduced-motion visitors and very small windows get.
+ *
+ * There are no boxes: text sits directly on the dark ground. Each card has a
+ * short bar on the side nearest the ribbon, which is where its pole lands. In
+ * the horizontal layout only the card being read is open; the others show
+ * their title and who-did-what line and fold the rest away (engine.ts marks
+ * the open one with .is-current).
+ *
+ * Tokens (--cl-*) live in globals.css. engine.ts reads positions from this
+ * layout (and the ribbon's height from .cl-axis), so moving a card here moves
+ * its pole there without edits.
+ */
+
+.cl {
+  --cl-px: clamp(24px, 6.9vw, 100px);
+  --cl-line: 50%; /* where the ribbon runs, as a share of the window height */
+  --cl-hang: 52px; /* gap between the ribbon and the nearest card edge */
+  --cl-tile-hang: 34px; /* the same for the three choices, which sit closer */
+  --cl-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --w: min(520px, 100%);
+  position: relative;
+  overflow-x: clip;
+  color: var(--cl-bone);
+  font-family: var(--cl-grot);
+}
+
+@media (max-width: 699.98px) {
+  .cl {
+    --cl-line: 45%;
+    --cl-hang: 42px;
+    --cl-tile-hang: 30px;
+  }
+}
+
+.cl *,
+.cl *::before,
+.cl *::after {
+  box-sizing: border-box;
+}
+
+.cl ::selection {
+  background: rgba(240, 103, 122, 0.45);
+  color: #fff;
+}
+
+.cl a:focus-visible,
+.cl button:focus-visible,
+.cl-head h2:focus-visible {
+  outline: 3px solid var(--cl-silk-hi);
+  outline-offset: 3px;
+}
+
+.cl-head h2:focus:not(:focus-visible) {
+  outline: none;
+}
+
+html:has(.cl) {
+  scrollbar-color: #3a4358 var(--cl-ink);
+}
+
+.cl-ribbon {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 0;
+}
+
+.cl-axis {
+  position: absolute;
+  left: 0;
+  top: var(--cl-line);
+  width: 0;
+  height: 0;
+}
+
+/* ---------- opening panel: name, one sentence, the three choices ---------- */
+
+.cl-first {
+  position: relative;
+  z-index: 1;
+}
+
+/* The hero's blocks are only as wide as their text, so engine.ts can read where
+   the text ends and start the record just after it. */
+.cl-hero > * {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.cl-hero h1 {
+  margin: 0;
+  font: 500 clamp(38px, 5.2vw, 72px) / 1 var(--cl-slab);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.cl-strap {
+  margin: 14px 0 0;
+  max-width: min(32em, 100%);
+  text-wrap: balance;
+  font: 400 clamp(15.5px, 1.2vw, 18px) / 1.4 var(--cl-grot);
+  color: color-mix(in srgb, var(--cl-bone) 78%, var(--cl-ink));
+}
+
+.cl-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 16px 0 0;
+  font: 500 14px / 1.2 var(--cl-grot);
+}
+
+.cl-links a {
+  color: var(--cl-bone);
+  text-decoration: underline;
+  text-decoration-color: rgba(234, 226, 206, 0.4);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  transition: text-decoration-color 0.2s, color 0.2s;
+}
+
+.cl-links a:hover {
+  color: #fff;
+  text-decoration-color: var(--cl-silk-hi);
+}
+
+/* The three choices are one short column, so the eye reads them top to bottom
+   like a menu. */
+.cl-tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* Tiles are buttons: they pick a section, they do not navigate. Text on the
+   ground, with a bar on top that the pole from the ribbon lands on. The bar
+   runs the full width when the tile is chosen or hovered. */
+.cl-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  padding: 13px 0 6px;
+  text-align: left;
+  color: var(--cl-bone);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+.cl-tile::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 56px;
+  height: 4px;
+  background: var(--cl-silk);
+  transition: width 0.55s var(--cl-ease);
+}
+
+.cl-tile.is-thin::before {
+  height: 2px;
+  background: var(--cl-silk-hi);
+}
+
+.cl-tile:not(:disabled):hover::before,
+.cl-tile.is-sel::before {
+  width: 100%;
+}
+
+.cl-tile-name {
+  display: block;
+  font: 600 clamp(19px, 1.5vw, 22px) / 1.1 var(--cl-slab);
+  transition: color 0.3s;
+}
+
+.cl-tile:not(:disabled):hover .cl-tile-name {
+  color: #fff;
+}
+
+.cl-tile-text {
+  display: block;
+  margin-top: 4px;
+  font: 400 13px / 1.35 var(--cl-grot);
+  color: color-mix(in srgb, var(--cl-bone) 84%, var(--cl-ink));
+}
+
+.cl-legend {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: auto;
+  padding-top: 5px;
+  font: 500 12px / 1.2 var(--cl-grot);
+  color: var(--cl-dim);
+}
+
+.cl-legend svg {
+  flex: none;
+  width: 40px;
+  height: 12px;
+  color: var(--cl-silk);
+}
+
+.cl-tile.is-thin .cl-legend svg {
+  color: var(--cl-silk-hi);
+}
+
+.cl-go {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--cl-silk-hi);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s;
+}
+
+.cl-tile:not(:disabled):hover .cl-go {
+  text-decoration-color: currentColor;
+}
+
+/* The two sections that are not chosen step back. */
+.cl-tile.is-off .cl-tile-name,
+.cl-tile.is-off .cl-tile-text {
+  color: var(--cl-dim);
+}
+
+.cl-tile.is-off::before {
+  opacity: 0.5;
+}
+
+/* Disabled until the page has hydrated (see CustodyLine.tsx). */
+.cl-tile:disabled {
+  cursor: default;
+}
+
+/* ---------- cards ---------- */
+
+.cl-stops {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cl-card {
+  --w: clamp(270px, 21vw, 330px);
+  position: relative;
+  width: var(--w);
+  max-width: 100%;
+  padding: 18px 0 0;
+  color: var(--cl-bone);
+}
+
+/* The bar the pole lands on. It sits on the side nearest the ribbon: the top
+   for cards below the line, the bottom for cards above it. Heavy for employer
+   work, thin for my own, dashed for what I maintain but did not build. */
+.cl-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 56px;
+  height: 4px;
+  background: var(--cl-silk);
+  transition: width 0.55s var(--cl-ease);
+}
+
+.cl-stop[data-weight="thin"] .cl-card::before {
+  height: 2px;
+  background: var(--cl-silk-hi);
+}
+
+.cl-stop .cl-card.is-maintained::before {
+  background: repeating-linear-gradient(90deg, var(--cl-silk) 0 7px, transparent 7px 12px);
+}
+
+.cl-card.is-current::before {
+  width: 104px;
+}
+
+.cl-card h3 {
+  margin: 0;
+  font: 600 20px / 1.1 var(--cl-slab);
+  transition: color 0.5s;
+}
+
+.cl-meta {
+  margin: 5px 0 0;
+  font: 400 13px / 1.35 var(--cl-grot);
+  color: var(--cl-dim);
+}
+
+.cl-meta b {
+  font-weight: 600;
+  color: var(--cl-bone);
+}
+
+.cl-tag {
+  margin: 8px 0 0;
+  font: 600 10.5px / 1.2 var(--cl-slab);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cl-silk-hi);
+}
+
+/* Everything below the title block folds away on cards that are not being read
+   (horizontal layout only, see further down). The inner box clips; its padding
+   and matching negative margin leave room for a link's focus ring. */
+.cl-detail {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.55s var(--cl-ease);
+}
+
+.cl-detail-in {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 6px 6px;
+  margin: 0 -6px -6px;
+  transition: opacity 0.45s 0.15s;
+}
+
+.cl-body {
+  margin: 9px 0 0;
+  font: 400 14px / 1.5 var(--cl-grot);
+  color: color-mix(in srgb, var(--cl-bone) 90%, var(--cl-ink));
+}
+
+.cl-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 10px 0 0;
+  font: 500 12.5px / 1.35 var(--cl-grot);
+  color: var(--cl-dim);
+}
+
+.cl-check a {
+  white-space: nowrap;
+  color: var(--cl-silk-hi);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.cl-check a:hover {
+  text-decoration-color: transparent;
+}
+
+.cl-arrow {
+  display: inline-block; /* Tailwind's preflight makes svg display:block */
+  width: 0.95em;
+  height: 0.95em;
+  margin-left: 5px;
+  vertical-align: -1px;
+}
+
+/* A product that belongs to the employer card before it: smaller card. */
+.cl-stop[data-child="1"] .cl-card {
+  --w: clamp(250px, 19vw, 300px);
+}
+
+.cl-stop[data-child="1"] .cl-card::before {
+  height: 3px;
+}
+
+.cl-stop[data-child="1"] .cl-card h3 {
+  font-size: 18px;
+}
+
+.cl-stop[data-child="1"] .cl-body {
+  margin-top: 7px;
+  font-size: 13.5px;
+}
+
+/* research results: one card, three figures */
+
+.cl-results {
+  --w: clamp(280px, 23vw, 350px);
+}
+
+.cl-results h3 {
+  font-size: 19px;
+}
+
+.cl-rows {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cl-rows li {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 8px 0 7px;
+  border-top: 1px solid rgba(234, 226, 206, 0.18);
+}
+
+.cl-rows b {
+  font: 600 27px / 1 var(--cl-slab);
+  letter-spacing: -0.01em;
+}
+
+.cl-rows span {
+  font: 400 13.5px / 1.4 var(--cl-grot);
+  color: color-mix(in srgb, var(--cl-bone) 90%, var(--cl-ink));
+}
+
+/* section heads, close, read-another-section: text that hangs from the ribbon */
+
+.cl-head {
+  width: clamp(280px, 26vw, 380px);
+  max-width: 100%;
+}
+
+.cl-rule {
+  width: 48px;
+  margin: 0 0 14px;
+  border: 0;
+  border-top: 2px solid var(--cl-silk);
+}
+
+.cl-stop[data-weight="thin"] .cl-rule {
+  border-top-color: var(--cl-silk-hi);
+}
+
+.cl-head h2 {
+  margin: 0;
+  font: 500 clamp(30px, 3vw, 42px) / 1.04 var(--cl-slab);
+  letter-spacing: -0.012em;
+}
+
+.cl-head p {
+  margin: 10px 0 0;
+  max-width: 36ch;
+  font: 400 14.5px / 1.5 var(--cl-grot);
+  color: var(--cl-dim);
+}
+
+.cl-more {
+  width: clamp(280px, 26vw, 380px);
+  max-width: 100%;
+}
+
+.cl-more h2 {
+  margin: 0;
+  font: 500 clamp(24px, 2vw, 30px) / 1.1 var(--cl-slab);
+}
+
+.cl-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.cl-close {
+  width: clamp(300px, 31vw, 460px);
+  max-width: 100%;
+}
+
+.cl-close h2 {
+  margin: 0;
+  font: 500 clamp(30px, 3.2vw, 46px) / 1.02 var(--cl-slab);
+  letter-spacing: -0.012em;
+}
+
+.cl-close p {
+  margin: 12px 0 0;
+  max-width: 40ch;
+  font: 400 15px / 1.5 var(--cl-grot);
+  color: var(--cl-dim);
+}
+
+.cl-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+/* the present-day seal sits on the ribbon itself */
+
+.cl-stamp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  padding: 0 16px;
+  text-align: center;
+  font: 600 11px / 1.3 var(--cl-slab);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(234, 226, 206, 0.8);
+  background: var(--cl-ink);
+  border: 2px solid rgba(234, 226, 206, 0.45);
+  border-radius: 50%;
+}
+
+.cl-stamp::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(234, 226, 206, 0.3);
+  border-radius: 50%;
+}
+
+/* buttons */
+
+.cl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 15px;
+  font: 600 14px / 1 var(--cl-grot);
+  color: var(--cl-card-ink);
+  text-decoration: none;
+  background: var(--cl-bone);
+  border: 1.5px solid var(--cl-bone);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.cl-btn:hover {
+  background: #fff;
+  border-color: #fff;
+  transform: translateY(-2px);
+}
+
+.cl-btn.is-quiet {
+  color: var(--cl-bone);
+  background: transparent;
+  border-color: rgba(234, 226, 206, 0.45);
+}
+
+.cl-btn.is-quiet:hover {
+  background: rgba(234, 226, 206, 0.08);
+  border-color: var(--cl-bone);
+}
+
+/* ---------- progress strip ---------- */
+
+.cl-rail {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 13px var(--cl-px) 14px;
+  font: 400 13.5px / 1.3 var(--cl-grot);
+  color: var(--cl-dim);
+  background: rgba(14, 20, 32, 0.92);
+  border-top: 1px solid rgba(234, 226, 206, 0.14);
+  transition: opacity 0.3s;
+}
+
+.cl-rail[data-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cl-rail b {
+  flex: none;
+  font: 600 16px / 1.1 var(--cl-slab);
+  color: var(--cl-bone);
+}
+
+.cl-rail-stop {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cl-bone);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cl-bar {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 100%;
+  height: 2px;
+  background: var(--cl-silk-hi);
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+}
+
+/* ---------- plain vertical list (no JS, reduced motion, small windows) ---------- */
+
+.cl:not([data-layout="h"]) .cl-ribbon,
+.cl:not([data-layout="h"]) .cl-axis,
+.cl:not([data-layout="h"]) .cl-rail {
+  display: none;
+}
+
+.cl:not([data-layout="h"]) .cl-first {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 72px var(--cl-px) 56px;
+}
+
+.cl:not([data-layout="h"]) .cl-tiles {
+  max-width: 460px;
+  gap: 18px;
+}
+
+.cl:not([data-layout="h"]) .cl-tile {
+  padding-top: 16px;
+}
+
+.cl:not([data-layout="h"]) .cl-stops {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px var(--cl-px) 96px;
+}
+
+.cl:not([data-layout="h"]) .cl-stop {
+  position: relative;
+  padding: 14px 0 14px 38px;
+}
+
+/* the spine: this layout's ribbon */
+.cl:not([data-layout="h"]) .cl-stop::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--cl-silk-hi);
+  opacity: 0.75;
+}
+
+.cl:not([data-layout="h"]) .cl-stop[data-weight="thick"]::before {
+  left: 5px;
+  width: 4px;
+  background: var(--cl-silk);
+  opacity: 1;
+}
+
+.cl:not([data-layout="h"]) .cl-stop::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 30px;
+  width: 14px;
+  height: 14px;
+  background: var(--cl-ink);
+  border: 3px solid var(--cl-silk-hi);
+  border-radius: 50%;
+}
+
+.cl:not([data-layout="h"]) .cl-stop[data-weight="thick"]::after {
+  border-color: var(--cl-silk);
+}
+
+.cl:not([data-layout="h"]) .cl-stop[data-kind="stamp"]::after {
+  display: none;
+}
+
+.cl:not([data-layout="h"]) .cl-card,
+.cl:not([data-layout="h"]) .cl-stop[data-child="1"] .cl-card,
+.cl:not([data-layout="h"]) .cl-results {
+  --w: 560px;
+}
+
+.cl:not([data-layout="h"]) .cl-head,
+.cl:not([data-layout="h"]) .cl-more,
+.cl:not([data-layout="h"]) .cl-close {
+  width: min(560px, 100%);
+}
+
+/* ---------- horizontal layout ---------- */
+
+.cl[data-layout="h"] .cl-view {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+
+.cl[data-layout="h"] .cl-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+}
+
+.cl[data-layout="h"] .cl-first {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cl-w, 100vw);
+  height: 100%;
+}
+
+/* the name sits just above the ribbon, the choices just below it */
+.cl[data-layout="h"] .cl-hero {
+  position: absolute;
+  left: var(--cl-px);
+  right: var(--cl-px);
+  top: 0;
+  bottom: calc(100% - var(--cl-line) + var(--cl-hang));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* The choices hang in one column from a shared pole in the left margin
+   (engine.ts puts it there); each tile's bar reaches across that pole. */
+.cl[data-layout="h"] .cl-tiles {
+  position: absolute;
+  left: var(--cl-px);
+  width: min(clamp(340px, 34vw, 460px), calc(100% - 2 * var(--cl-px)));
+  top: calc(var(--cl-line) + var(--cl-tile-hang));
+}
+
+.cl[data-layout="h"] .cl-tile::before {
+  left: -24px;
+  width: 52px;
+}
+
+.cl[data-layout="h"] .cl-tile:not(:disabled):hover::before,
+.cl[data-layout="h"] .cl-tile.is-sel::before {
+  width: calc(100% + 24px);
+}
+
+/* The list spans the whole track so stops can be placed in it, but it must not
+   catch clicks meant for the name, the links or the choices underneath. Only
+   the cards themselves take the pointer. */
+.cl[data-layout="h"] .cl-stops {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cl[data-layout="h"] .cl-stops [data-card] {
+  pointer-events: auto;
+}
+
+.cl[data-layout="h"] .cl-stop {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 0;
+}
+
+.cl[data-layout="h"] .cl-stop > [data-card] {
+  position: absolute;
+  left: 0;
+  max-width: none; /* the column is zero wide; a card sizes itself */
+}
+
+/* L hangs above the ribbon, R below it */
+.cl[data-layout="h"] .cl-stop[data-side="L"] > [data-card] {
+  bottom: calc(100% - var(--cl-line) + var(--cl-hang));
+}
+
+.cl[data-layout="h"] .cl-stop[data-side="R"] > [data-card] {
+  top: calc(var(--cl-line) + var(--cl-hang));
+}
+
+/* cards above the ribbon rest on their bar; cards below it hang from theirs */
+.cl[data-layout="h"] .cl-stop[data-side="L"] .cl-card {
+  padding: 0 0 20px;
+}
+
+.cl[data-layout="h"] .cl-stop[data-side="L"] .cl-card::before {
+  top: auto;
+  bottom: 0;
+}
+
+.cl[data-layout="h"] .cl-stop[data-kind="stamp"] > .cl-stamp {
+  top: calc(var(--cl-line) - 52px);
+  bottom: auto;
+  left: -52px;
+}
+
+/* Only the card being read is open. Everything folds away but the title, the
+   who-did-what line and the tag, so attribution is always visible. Focus opens a
+   card too, so keyboard users can reach its links. */
+.cl[data-layout="h"]:is([data-engine="boot"], [data-engine="on"])
+  .cl-card:not(.is-current):not(:focus-within)
+  .cl-detail {
+  grid-template-rows: 0fr;
+}
+
+.cl[data-layout="h"]:is([data-engine="boot"], [data-engine="on"])
+  .cl-card:not(.is-current):not(:focus-within)
+  .cl-detail-in {
+  opacity: 0;
+  transition-delay: 0s;
+  transition-duration: 0.2s;
+}
+
+.cl[data-layout="h"]:is([data-engine="boot"], [data-engine="on"])
+  .cl-card:not(.is-current):not(:focus-within)
+  h3 {
+  color: color-mix(in srgb, var(--cl-bone) 82%, var(--cl-ink));
+}
+
+@media (max-width: 699.98px) {
+  .cl[data-layout="h"] .cl-card {
+    --w: 280px;
+  }
+
+  .cl[data-layout="h"] .cl-stop[data-child="1"] .cl-card {
+    --w: 262px;
+  }
+
+  .cl[data-layout="h"] .cl-results {
+    --w: 290px;
+  }
+
+  .cl[data-layout="h"] .cl-head,
+  .cl[data-layout="h"] .cl-more {
+    width: 280px;
+  }
+
+  .cl[data-layout="h"] .cl-close {
+    width: 300px;
+  }
+
+  .cl-rows li {
+    grid-template-columns: 74px minmax(0, 1fr);
+  }
+
+  .cl-rows b {
+    font-size: 25px;
+  }
+
+  .cl-rail {
+    padding-block: 10px 11px;
+  }
+}
+
+/* ---------- motion ---------- */
+
+@keyframes cl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cl-show {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Before the engine runs, hide the opening panel's secondary text only when JS
+   is present, and let it show itself anyway if the engine never starts. The
+   name (h1) is never hidden: it is the largest text on the page and must paint
+   at once. */
+.js .cl[data-engine="idle"] :is(.cl-hero > :not(h1), .cl-tile) {
+  opacity: 0;
+  animation: cl-show 0s 2.6s forwards;
+}
+
+.cl[data-engine="on"] .cl-hero > :not(h1) {
+  animation: cl-rise 0.9s var(--cl-ease) both;
+}
+.cl[data-engine="on"] .cl-hero > :nth-child(2) {
+  animation-delay: 0.1s;
+}
+.cl[data-engine="on"] .cl-hero > :nth-child(3) {
+  animation-delay: 0.2s;
+}
+.cl[data-engine="on"] .cl-tile:nth-child(1) {
+  animation: cl-rise 0.9s var(--cl-ease) 0.9s both;
+}
+.cl[data-engine="on"] .cl-tile:nth-child(2) {
+  animation: cl-rise 0.9s var(--cl-ease) 1s both;
+}
+.cl[data-engine="on"] .cl-tile:nth-child(3) {
+  animation: cl-rise 0.9s var(--cl-ease) 1.1s both;
+}
+
+/* Stops open as the ribbon reaches them. Content stays visible without JS and
+   in the plain list. */
+.cl[data-layout="h"]:is([data-engine="boot"], [data-engine="on"]) .cl-item {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.7s, transform 0.8s var(--cl-ease);
+}
+
+.cl[data-layout="h"]:is([data-engine="boot"], [data-engine="on"]) .cl-stop.in .cl-item,
+.cl[data-layout="h"]:is([data-engine="boot"], [data-engine="on"]) .cl-item:focus-within {
+  opacity: 1;
+  transform: none;
+}
+
+.cl[data-engine="boot"] * {
+  transition: none !important;
+}
+
+.cl-stub,
+.cl-node {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.cl-stub.in,
+.cl-node.in {
+  opacity: 1;
+}
+
+.cl-stub.in[data-dim],
+.cl-node.in[data-dim] {
+  opacity: 0.25;
+}
+
+/* the node of the card being read: larger, filled */
+.cl-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.6s, transform 0.55s var(--cl-ease), fill 0.4s;
+}
+
+.cl-node.is-cur {
+  fill: var(--cl-silk-hi);
+  transform: scale(1.45);
+}
+
+/* Reduced motion gets the plain list (engine.ts), and here no entrance
+   animation and no animated bars or colour changes either. */
+@media (prefers-reduced-motion: reduce) {
+  .cl[data-engine="on"] .cl-hero > :not(h1),
+  .cl[data-engine="on"] .cl-tile:nth-child(n) {
+    animation: none;
+  }
+
+  .cl *,
+  .cl *::before,
+  .cl *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* Without JavaScript the page is a plain list of everything: the chooser has
+   nothing to do, so it is shown as a summary and cannot be clicked. */
+html:not(.js) .cl-go {
+  display: none;
+}
+
+html:not(.js) .cl-tile {
+  pointer-events: none;
+}

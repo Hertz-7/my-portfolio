@@ -1,107 +1,177 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-10T00:00:00.000Z",
-  "title": "Design System: Mohammad Aosaf Portfolio",
+  "generatedAt": "2026-12-02T01:00:00.000Z",
+  "title": "Design System: Mohammad Aosaf Portfolio (home page, custody line)",
   "extensions": {
     "colorMeta": {
-      "ground":      { "role": "neutral",  "displayName": "Deep Ground",    "canonical": "#04121A" },
-      "ground2":     { "role": "neutral",  "displayName": "Surface Ground",  "canonical": "#071C25" },
-      "hair":        { "role": "neutral",  "displayName": "Hairline",        "canonical": "#143038" },
-      "type":        { "role": "neutral",  "displayName": "Type",            "canonical": "#E6F2F3" },
-      "prose":       { "role": "neutral",  "displayName": "Prose",           "canonical": "#BFD2D6" },
-      "dim":         { "role": "neutral",  "displayName": "Dim",             "canonical": "#7B979E" },
-      "accent":      { "role": "primary",  "displayName": "Abyssal Teal",    "canonical": "#2FC9C2" }
+      "ink": { "role": "neutral", "displayName": "Blue-Black Ink", "canonical": "#0E1420", "tonalRamp": ["#05070C", "#0E1420", "#1A2234", "#2A3348", "#3A4358", "#5A6378", "#8A91A3", "#C3C7D1"] },
+      "bone": { "role": "neutral", "displayName": "Bone", "canonical": "#EAE2CE", "tonalRamp": ["#5E5840", "#8A8366", "#B0A888", "#CFC6AC", "#EAE2CE", "#F0EADA", "#F6F2E7", "#FBF9F3"] },
+      "card-ink": { "role": "neutral", "displayName": "Button Ink", "canonical": "#141A28", "tonalRamp": ["#07090F", "#0E1320", "#141A28", "#232B3E", "#343D54", "#4D566D", "#757D92", "#A5ABBA"] },
+      "dim": { "role": "neutral", "displayName": "Cool Grey-Blue", "canonical": "#A9B0BE", "tonalRamp": ["#3A4050", "#505769", "#686F82", "#818899", "#A9B0BE", "#BCC1CC", "#D0D4DC", "#E4E6EB"] },
+      "silk": { "role": "primary", "displayName": "Silk Red", "canonical": "#D42B43", "tonalRamp": ["#4A0E17", "#6E1523", "#921B2E", "#B8243A", "#D42B43", "#E25A6D", "#EC8C99", "#F6C3CA"] },
+      "silk-hi": { "role": "secondary", "displayName": "Silk Highlight", "canonical": "#F0677A", "tonalRamp": ["#5A1620", "#82202F", "#AB2C40", "#D14459", "#F0677A", "#F38797", "#F7A9B4", "#FBD0D6"] }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display (Bricolage Grotesque)", "purpose": "Hero H1 only — clamp 2.1–3.6rem, 700wt, -0.028em tracking" },
-      "headline": { "displayName": "Headline (Bricolage Grotesque)", "purpose": "Work entry titles, card headings — clamp 1.45–2.05rem, 700wt, -0.014em tracking" },
-      "body":     { "displayName": "Body (IBM Plex Sans)",           "purpose": "All prose — 1.02rem, 400wt, 1.74 line-height, 62ch max" },
-      "label":    { "displayName": "Label (IBM Plex Mono)",           "purpose": "UI chrome only — nav, tags, meta, CTAs, buttons. Uppercase, 9–10px, 0.16–0.22em tracking" }
+      "display": { "displayName": "Display", "purpose": "The name in the first viewport (Zilla Slab 500, clamp 38-72px, line-height 1)." },
+      "headline": { "displayName": "Headline", "purpose": "Section heads (Zilla Slab 500, clamp 30-42px)." },
+      "title": { "displayName": "Title", "purpose": "Card names (Zilla Slab 600, 20px; 18px for child cards, 19px in results)." },
+      "figure": { "displayName": "Figure", "purpose": "The three numbers in a results card (Zilla Slab 600, 27px)." },
+      "body": { "displayName": "Body", "purpose": "Open card text (Hanken Grotesk 400, 14px; 13.5px in child cards)." },
+      "lede": { "displayName": "Lede", "purpose": "The one sentence under the name (clamp 15.5-18px)." },
+      "label": { "displayName": "Tag", "purpose": "Tracked uppercase attribution tag on a card, in silk-hi (10.5px)." }
     },
-    "shadows": [],
+    "shadows": [
+      { "name": "none", "value": "none", "purpose": "The system is flat: no boxes, fills, borders or shadows on content. Depth is position and tone only." }
+    ],
     "motion": [
-      { "name": "ease-standard",       "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Default easing for state transitions." },
-      { "name": "transition-colors",   "value": "color 150ms ease",             "purpose": "Hover colour shifts on nav, ghost buttons." },
-      { "name": "transition-opacity",  "value": "opacity 150ms ease",           "purpose": "Filled button hover." }
+      { "name": "ease-out", "value": "cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "The one curve: stops rising 16px and fading in as the ribbon reaches them (0.7-0.8s), hero text and tiles rising 14px (0.9s), bars lengthening and cards folding (0.55s)." },
+      { "name": "intro-draw", "value": "1500ms cubic ease-out", "purpose": "The level start of the ribbon drawing itself once at load." },
+      { "name": "scroll-draw", "value": "stroke-dashoffset scrubbed by scroll", "purpose": "The ribbon is drawn as scroll reaches it, up to 86% of the window width, and undrawn on scroll back." },
+      { "name": "hover-lift", "value": "translateY(-2px)", "purpose": "Buttons only; 0.2s." }
     ],
     "breakpoints": [
-      { "name": "sm",  "value": "640px"  },
-      { "name": "lg",  "value": "1024px" }
+      { "name": "narrow", "value": "700px (width)" },
+      { "name": "list-fallback-height", "value": "700px (height)" },
+      { "name": "list-fallback-width", "value": "340px (width)" }
     ]
   },
   "components": [
     {
-      "name": "Filled Button",
-      "kind": "button",
-      "refersTo": "button-filled",
-      "description": "Primary CTA. Accent background, ground text, mono uppercase label.",
-      "html": "<button class=\"ds-btn-filled\">VIEW WORK</button>",
-      "css": ".ds-btn-filled { display: inline-flex; align-items: center; justify-content: center; background: #2FC9C2; color: #04121A; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 400; letter-spacing: 0.18em; text-transform: uppercase; padding: 10px 20px; border: none; border-radius: 2px; cursor: pointer; transition: opacity 150ms ease; } .ds-btn-filled:hover { opacity: 0.9; } .ds-btn-filled:focus-visible { outline: none; box-shadow: 0 0 0 2px #04121A, 0 0 0 4px #2FC9C2; }"
+      "name": "Hero",
+      "kind": "custom",
+      "refersTo": "typography.display",
+      "description": "The name, one sentence, and two underlined text links.",
+      "html": "<div class=\"ds-hero\"><h1>Name</h1><p class=\"ds-strap\">One sentence about the work.</p><p class=\"ds-links\"><a href=\"#\">Email me</a><a href=\"#\">Résumé (PDF)</a></p></div>",
+      "css": ".ds-hero{width:460px;color:#EAE2CE;font-family:'Hanken Grotesk',system-ui,sans-serif}.ds-hero h1{margin:0;font:500 52px/1 'Zilla Slab',Georgia,serif;letter-spacing:-.015em}.ds-strap{margin:14px 0 0;font:400 16px/1.4 'Hanken Grotesk',system-ui,sans-serif;color:#C4C0B4}.ds-links{display:flex;gap:8px 22px;margin:16px 0 0;font:500 14px/1.2 'Hanken Grotesk',system-ui,sans-serif}.ds-links a{color:#EAE2CE;text-decoration:underline;text-decoration-color:rgba(234,226,206,.4);text-decoration-thickness:1px;text-underline-offset:6px}.ds-links a:hover{color:#fff;text-decoration-color:#F0677A}"
     },
     {
-      "name": "Ghost Button",
-      "kind": "button",
-      "refersTo": "button-ghost",
-      "description": "Secondary/tertiary action. Dim text, hair border, accent on hover.",
-      "html": "<button class=\"ds-btn-ghost\">RESUME</button>",
-      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; background: transparent; color: #7B979E; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 400; letter-spacing: 0.18em; text-transform: uppercase; padding: 10px 20px; border: 1px solid #143038; border-radius: 2px; cursor: pointer; transition: color 150ms ease, border-color 150ms ease; } .ds-btn-ghost:hover { color: #2FC9C2; border-color: #2FC9C2; } .ds-btn-ghost:focus-visible { outline: none; box-shadow: 0 0 0 2px #04121A, 0 0 0 4px #2FC9C2; }"
-    },
-    {
-      "name": "Navigation Link",
-      "kind": "nav",
-      "refersTo": "nav-link",
-      "description": "Header nav links. Mono uppercase, dim at rest, accent on hover.",
-      "html": "<nav class=\"ds-nav\"><a href=\"/#work\" class=\"ds-nav-link\">WORK</a></nav>",
-      "css": ".ds-nav { display: flex; align-items: center; gap: 2rem; } .ds-nav-link { font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 400; letter-spacing: 0.18em; text-transform: uppercase; color: #7B979E; text-decoration: none; transition: color 150ms ease; } .ds-nav-link:hover { color: #2FC9C2; } .ds-nav-link:focus-visible { outline: none; border-radius: 2px; box-shadow: 0 0 0 2px #04121A, 0 0 0 4px #2FC9C2; }"
-    },
-    {
-      "name": "Tag / Chip",
-      "kind": "chip",
-      "refersTo": "tag",
-      "description": "Work entry tags. Mono uppercase, hair border, dim text.",
-      "html": "<span class=\"ds-tag\">React</span>",
-      "css": ".ds-tag { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 400; letter-spacing: 0.16em; text-transform: uppercase; color: #7B979E; border: 1px solid #143038; padding: 4px 8px; border-radius: 2px; }"
-    },
-    {
-      "name": "Card",
+      "name": "Card (employer work)",
       "kind": "card",
       "refersTo": "card",
-      "description": "Work entry preview card. Ground2 background, hair border, 12px radius.",
-      "html": "<div class=\"ds-card\"><p class=\"ds-card-title\">ChironOM</p><p class=\"ds-card-body\">Multi-tenant healthcare AI platform.</p></div>",
-      "css": ".ds-card { background: #071C25; border: 1px solid #143038; border-radius: 12px; padding: 1.5rem; } .ds-card-title { font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 1.4rem; font-weight: 700; color: #E6F2F3; line-height: 1.1; letter-spacing: -0.014em; margin-bottom: 0.75rem; } .ds-card-body { font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 1.02rem; color: #BFD2D6; line-height: 1.74; }"
+      "description": "Text on the ground with a 4px silk bar on the side nearest the ribbon: work built or architected for an employer. Shown open.",
+      "html": "<div class=\"ds-card\"><h3>Card title</h3><p class=\"ds-meta\"><b>Role</b> · Dates</p><p class=\"ds-tag\">Tag</p><p class=\"ds-body\">One or two sentences of evidence.</p><p class=\"ds-check\"><a href=\"#\">Where to check it</a></p></div>",
+      "css": ".ds-card{position:relative;width:310px;padding:18px 0 0;color:#EAE2CE;font-family:'Hanken Grotesk',system-ui,sans-serif}.ds-card::before{content:'';position:absolute;left:0;top:0;width:104px;height:4px;background:#D42B43}.ds-card h3{margin:0;font:600 20px/1.1 'Zilla Slab',Georgia,serif}.ds-meta{margin:5px 0 0;font:400 13px/1.35 'Hanken Grotesk',system-ui,sans-serif;color:#A9B0BE}.ds-meta b{font-weight:600;color:#EAE2CE}.ds-tag{margin:8px 0 0;font:600 10.5px/1.2 'Zilla Slab',Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:#F0677A}.ds-body{margin:9px 0 0;font:400 14px/1.5 'Hanken Grotesk',system-ui,sans-serif;color:#DCD5C2}.ds-check{margin:10px 0 0;font:500 12.5px/1.35 'Hanken Grotesk',system-ui,sans-serif;color:#A9B0BE}.ds-check a{color:#F0677A;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}"
+    },
+    {
+      "name": "Card (own work)",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The same card with a 2px silk-hi bar: the owner's own work.",
+      "html": "<div class=\"ds-card-thin\"><h3>Card title</h3><p>Role · Dates</p></div>",
+      "css": ".ds-card-thin{position:relative;width:310px;padding:18px 0 0;color:#EAE2CE}.ds-card-thin::before{content:'';position:absolute;left:0;top:0;width:56px;height:2px;background:#F0677A}.ds-card-thin h3{margin:0;font:600 20px/1.1 'Zilla Slab',Georgia,serif}.ds-card-thin p{margin:5px 0 0;font:400 13px/1.35 'Hanken Grotesk',system-ui,sans-serif;color:#A9B0BE}"
+    },
+    {
+      "name": "Card (maintained, folded)",
+      "kind": "card",
+      "refersTo": "card-maintained",
+      "description": "A dashed silk bar: maintained, not built. Shown folded: title, who-did-what line and tag stay visible.",
+      "html": "<div class=\"ds-maint\"><h3>Card title</h3><p class=\"ds-meta\"><b>Maintainer</b> · Dates</p><p class=\"ds-tag\">Maintained, not built</p></div>",
+      "css": ".ds-maint{position:relative;width:310px;padding:18px 0 0;color:#EAE2CE}.ds-maint::before{content:'';position:absolute;left:0;top:0;width:56px;height:4px;background:repeating-linear-gradient(90deg,#D42B43 0 7px,transparent 7px 12px)}.ds-maint h3{margin:0;font:600 20px/1.1 'Zilla Slab',Georgia,serif;color:#CFC8B6}.ds-meta{margin:5px 0 0;font:400 13px/1.35 'Hanken Grotesk',system-ui,sans-serif;color:#A9B0BE}.ds-meta b{font-weight:600;color:#EAE2CE}.ds-tag{margin:8px 0 0;font:600 10.5px/1.2 'Zilla Slab',Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:#F0677A}"
+    },
+    {
+      "name": "Child Card",
+      "kind": "card",
+      "refersTo": "card-child",
+      "description": "A product that belongs to the employer card before it: narrower, 18px title, 13.5px body, 3px bar.",
+      "html": "<div class=\"ds-child\"><h3>Product name</h3><p>Body text.</p></div>",
+      "css": ".ds-child{position:relative;width:270px;padding:18px 0 0;color:#EAE2CE}.ds-child::before{content:'';position:absolute;left:0;top:0;width:56px;height:3px;background:#D42B43}.ds-child h3{margin:0;font:600 18px/1.1 'Zilla Slab',Georgia,serif}.ds-child p{margin:7px 0 0;font:400 13.5px/1.5 'Hanken Grotesk',system-ui,sans-serif;color:#DCD5C2}"
+    },
+    {
+      "name": "Results Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "One card, three figures in an 82px column beside text, separated by hairlines.",
+      "html": "<div class=\"ds-res\"><h3>Results</h3><ul><li><b>00</b><span>First figure</span></li><li><b>00</b><span>Second figure</span></li><li><b>00</b><span>Third figure</span></li></ul></div>",
+      "css": ".ds-res{position:relative;width:320px;padding:18px 0 0;color:#EAE2CE}.ds-res::before{content:'';position:absolute;left:0;top:0;width:56px;height:2px;background:#F0677A}.ds-res h3{margin:0;font:600 19px/1.1 'Zilla Slab',Georgia,serif}.ds-res ul{margin:8px 0 0;padding:0;list-style:none}.ds-res li{display:grid;grid-template-columns:82px 1fr;align-items:baseline;gap:0 12px;padding:8px 0 7px;border-top:1px solid rgba(234,226,206,.18)}.ds-res b{font:600 27px/1 'Zilla Slab',Georgia,serif;letter-spacing:-.01em}.ds-res span{font:400 13.5px/1.4 'Hanken Grotesk',system-ui,sans-serif;color:#DCD5C2}"
+    },
+    {
+      "name": "Chooser Tile",
+      "kind": "nav",
+      "refersTo": "tile",
+      "description": "A button that picks a section, stacked three to a column: text with a bar on top that widens to full width on hover or when chosen. The legend shows the line weight it stands for.",
+      "html": "<button class=\"ds-tile\"><span class=\"ds-name\">Section name</span><span class=\"ds-text\">One line about the section.</span><span class=\"ds-legend\"><svg viewBox=\"0 0 40 12\" width=\"40\" height=\"12\" aria-hidden=\"true\"><line x1=\"3\" y1=\"6\" x2=\"37\" y2=\"6\" stroke=\"#D42B43\" stroke-width=\"8\" stroke-linecap=\"round\"/></svg><span>Legend</span><span class=\"ds-go\">Open</span></span></button>",
+      "css": ".ds-tile{position:relative;display:flex;flex-direction:column;align-items:stretch;width:380px;padding:13px 0 6px;text-align:left;color:#EAE2CE;background:none;border:0;cursor:pointer}.ds-tile::before{content:'';position:absolute;left:0;top:0;width:56px;height:4px;background:#D42B43;transition:width .55s cubic-bezier(.2,.8,.2,1)}.ds-tile:hover::before{width:100%}.ds-tile:focus-visible{outline:3px solid #F0677A;outline-offset:3px}.ds-name{font:600 22px/1.1 'Zilla Slab',Georgia,serif}.ds-text{margin-top:4px;font:400 13px/1.35 'Hanken Grotesk',system-ui,sans-serif;color:#CFC8B6}.ds-legend{display:flex;align-items:center;gap:9px;margin-top:auto;padding-top:5px;font:500 12px/1.2 'Hanken Grotesk',system-ui,sans-serif;color:#A9B0BE}.ds-legend svg{color:#D42B43}.ds-go{margin-left:auto;font-weight:600;color:#F0677A}"
+    },
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Filled bone with ink text, and a quiet outline variant.",
+      "html": "<a class=\"ds-btn\" href=\"#\">Primary</a> <a class=\"ds-btn ds-quiet\" href=\"#\">Quiet</a>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 15px;font:600 14px/1 'Hanken Grotesk',system-ui,sans-serif;color:#141A28;text-decoration:none;background:#EAE2CE;border:1.5px solid #EAE2CE;transition:background .2s,border-color .2s,transform .2s}.ds-btn:hover{background:#fff;border-color:#fff;transform:translateY(-2px)}.ds-btn:focus-visible{outline:3px solid #F0677A;outline-offset:3px}.ds-quiet{color:#EAE2CE;background:transparent;border-color:rgba(234,226,206,.45)}.ds-quiet:hover{background:rgba(234,226,206,.08);border-color:#EAE2CE}"
+    },
+    {
+      "name": "Section Head",
+      "kind": "custom",
+      "refersTo": "typography.headline",
+      "description": "Short silk rule above a headline and a dim intro.",
+      "html": "<div class=\"ds-head\"><hr/><h2>Section heading</h2><p>A short intro line.</p></div>",
+      "css": ".ds-head{width:360px;color:#EAE2CE}.ds-head hr{width:48px;margin:0 0 14px;border:0;border-top:2px solid #D42B43}.ds-head h2{margin:0;font:500 40px/1.04 'Zilla Slab',Georgia,serif;letter-spacing:-.012em}.ds-head p{margin:10px 0 0;max-width:36ch;font:400 14.5px/1.5 'Hanken Grotesk',system-ui,sans-serif;color:#A9B0BE}"
+    },
+    {
+      "name": "Stamp",
+      "kind": "custom",
+      "refersTo": "stamp",
+      "description": "A faded round bone-outline seal on the ribbon, marking the present day.",
+      "html": "<div class=\"ds-stamp\">Today</div>",
+      "css": ".ds-stamp{position:relative;display:grid;place-items:center;width:104px;height:104px;padding:0 16px;text-align:center;font:600 11px/1.3 'Zilla Slab',Georgia,serif;letter-spacing:.1em;text-transform:uppercase;color:rgba(234,226,206,.8);background:#0E1420;border:2px solid rgba(234,226,206,.45);border-radius:50%}.ds-stamp::before{content:'';position:absolute;inset:6px;border:1px solid rgba(234,226,206,.3);border-radius:50%}"
+    },
+    {
+      "name": "Closing Block",
+      "kind": "custom",
+      "refersTo": "button",
+      "description": "Headline, short dim text and a row of buttons.",
+      "html": "<div class=\"ds-close\"><h2>Get in touch</h2><p>One short line.</p><div class=\"ds-cta\"><a class=\"ds-btn\" href=\"#\">Email me</a><a class=\"ds-btn ds-quiet\" href=\"#\">Résumé (PDF)</a></div></div>",
+      "css": ".ds-close{width:380px;color:#EAE2CE}.ds-close h2{margin:0;font:500 42px/1.02 'Zilla Slab',Georgia,serif;letter-spacing:-.012em}.ds-close p{margin:12px 0 0;max-width:40ch;font:400 15px/1.5 'Hanken Grotesk',system-ui,sans-serif;color:#A9B0BE}.ds-cta{display:flex;gap:8px;margin-top:18px}.ds-btn{display:inline-flex;padding:10px 15px;font:600 14px/1 'Hanken Grotesk',system-ui,sans-serif;color:#141A28;text-decoration:none;background:#EAE2CE;border:1.5px solid #EAE2CE}.ds-quiet{color:#EAE2CE;background:transparent;border-color:rgba(234,226,206,.45)}"
+    },
+    {
+      "name": "Progress Strip",
+      "kind": "nav",
+      "refersTo": "rail",
+      "description": "Fixed bottom strip naming the section and the open card, with a thin progress bar on its top edge.",
+      "html": "<aside class=\"ds-rail\"><i class=\"ds-bar\"></i><b>Section name</b><span>Open card title</span></aside>",
+      "css": ".ds-rail{position:relative;display:flex;align-items:baseline;gap:14px;width:480px;padding:13px 24px 14px;font:400 13.5px/1.3 'Hanken Grotesk',system-ui,sans-serif;color:#A9B0BE;background:rgba(14,20,32,.92);border-top:1px solid rgba(234,226,206,.14)}.ds-bar{position:absolute;left:0;top:-1px;width:40%;height:2px;background:#F0677A}.ds-rail b{font:600 16px/1.1 'Zilla Slab',Georgia,serif;color:#EAE2CE}.ds-rail span{color:#EAE2CE;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+    },
+    {
+      "name": "Plain-List Fallback",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "No JavaScript, reduced motion, or a window under 700px tall or 340px wide: the same cards in one column beside a spine, everything open.",
+      "html": "<div class=\"ds-list\"><div class=\"ds-stop\"><div class=\"ds-card\"><h3>Card title</h3><p>Role · Dates</p></div></div></div>",
+      "css": ".ds-list{width:420px;color:#EAE2CE}.ds-stop{position:relative;padding:14px 0 14px 38px}.ds-stop::before{content:'';position:absolute;left:5px;top:0;bottom:0;width:4px;background:#D42B43}.ds-stop::after{content:'';position:absolute;left:0;top:30px;width:14px;height:14px;background:#0E1420;border:3px solid #D42B43;border-radius:50%}.ds-card{position:relative;padding:18px 0 0}.ds-card::before{content:'';position:absolute;left:0;top:0;width:56px;height:4px;background:#D42B43}.ds-card h3{margin:0;font:600 20px/1.1 'Zilla Slab',Georgia,serif}.ds-card p{margin:5px 0 0;font:400 13px/1.35 'Hanken Grotesk',system-ui,sans-serif;color:#A9B0BE}"
     }
   ],
   "narrative": {
-    "northStar": "The Deep Station",
-    "overview": "A subterranean control room where every signal earns its place. Dark teal depths create a focused, engineered atmosphere — the portfolio of someone who builds production systems, not presentations. The aesthetic is evidence-logged and deliberate: no decoration without function, no flair without proof. The four-tier text colour system (--type / --prose / --dim / --accent) is a strict codebase rule that shapes every text decision.\n\nThe visual grammar is editorial and restrained. A near-black ground anchors everything; a single cool teal accent (#2FC9C2) operates as a precision tool — applied to exactly one phrase in the H1, section labels, CTAs, and focus rings. Its rarity is structural. Typography mixes a distinctive display grotesque (Bricolage Grotesque) for headlines with a workhorse body sans (IBM Plex Sans) and an information-dense mono label face (IBM Plex Mono).",
+    "northStar": "The Custody Line",
+    "overview": "One continuous ribbon runs left to right across a blue-black page, drawn by scrolling, and each fold in it hangs the evidence for one claim from a short pole. There are no boxes: text sits directly on the ground, marked by a short bar on the side nearest the ribbon. The ribbon is the interface: its weight and stroke style carry meaning. The page is flat and quiet; the only motion of consequence is the ribbon being drawn and the one card being read unfolding.\n\nThe page is a pinned full-window stage; vertical scrolling moves a wide track sideways and cards alternate above and below the line. Without JavaScript, with reduced motion, or in a window under 700px tall or 340px wide, the same content is a plain vertical list with a spine, everything open.",
     "keyCharacteristics": [
-      "Abyssal teal-black palette with single luminous accent — no secondary colour dilution",
-      "Flat surfaces with tonal layering (ground → ground2 → hair) — zero decorative shadows",
-      "Mono uppercase labels at tight tracking (0.16–0.22em) create technical authority",
-      "Display headline in Bricolage Grotesque with strong negative tracking (-0.028em)",
-      "Four-tier text system enforced across all components: --type headings / --prose body / --dim labels / --accent CTAs"
+      "Ink ground, bone text, one accent (silk red) in two tints that is almost entirely the ribbon and the bars.",
+      "Line style is vocabulary: thick solid = built or architected for an employer; thin solid = own work; dashed = maintained, not built; dotted ghost = road ahead.",
+      "No boxes: no fills, borders or shadows on cards or tiles; a 4px, 2px or dashed bar marks each one on the side nearest the ribbon.",
+      "Only the card being read is open; the others keep title, who-did-what line and tag and fold the rest away.",
+      "Content is always real HTML; the ribbon is a measured SVG overlay that follows the layout."
     ],
     "rules": [
-      { "name": "The One Voice Rule",       "body": "The accent appears on ≤10% of any given screen. Its scarcity is the point.",              "section": "colors" },
-      { "name": "The Mono Label Rule",       "body": "All UI chrome — nav links, tags, section labels, buttons — uses IBM Plex Mono in uppercase at tight tracking. Body never uses mono.", "section": "typography" },
-      { "name": "The Flat-By-Default Rule",  "body": "Surfaces are flat at rest. No shadow under any element by default. When an elevated state is needed, reach for ground2 background before adding shadow.", "section": "elevation" },
-      { "name": "The Hairline Border Rule",  "body": "All separation uses 1px --hair borders. No thicker, no coloured left-border accent on cards, no gradient dividers.", "section": "shapes" }
+      { "name": "The Two-Reds Rule", "body": "Silk (#D42B43) is the line and bar colour; silk-hi (#F0677A) is the red that is read as small text, link or tag on the ink ground. Never set small text in silk.", "section": "colors" },
+      { "name": "The Weight Means Ownership Rule", "body": "Thick red means built or architected for an employer, thin means own work, dashed means maintained and not built. Never pick weight for emphasis.", "section": "colors" },
+      { "name": "The Slab Speaks, Grotesque Reads Rule", "body": "Slab is for the name, headings, figures and the tag; running text, the who-did-what line, links and buttons are Hanken Grotesk.", "section": "typography" },
+      { "name": "The Layout Leads, Ribbon Follows Rule", "body": "The ribbon is measured from the laid-out DOM; never position a card to suit the ribbon.", "section": "layout" },
+      { "name": "The Only the Open Card Speaks in Full Rule", "body": "Exactly one card is open: the one nearest the reading line. Its body and source line unfold, its bar lengthens, its node grows and fills. Every other card keeps its title, who-did-what line and tag visible and folds the rest away; keyboard focus inside a folded card opens it.", "section": "layout" }
     ],
     "dos": [
-      "Do use the accent #2FC9C2 exclusively for CTAs, focus rings, active states, and the single emphasized headline phrase.",
-      "Do use IBM Plex Mono in uppercase for all UI chrome (nav, tags, labels, buttons).",
-      "Do enforce the four-tier text colour system: --type for headings, --prose for body, --dim for labels, --accent for active/emphasis.",
-      "Do use --ground2 background to elevate surfaces from --ground — this is the only depth mechanism.",
-      "Do use 1px --hair borders for all separations."
+      "Do let ribbon weight and stroke carry meaning: thick solid = employer, thin solid = own work, dashed = maintained, dotted = ahead.",
+      "Do use #F0677A for any small red text or link on ink and keep #D42B43 for lines and bars.",
+      "Do state a role and a check source on every card, and keep the who-did-what line and tag visible on folded cards.",
+      "Do mark each card with a bar on the side nearest the ribbon instead of boxing it.",
+      "Do keep tiles as buttons that choose a section and move focus to its heading."
     ],
     "donts": [
-      "Don't add shadows to any element. Depth comes from tonal layering.",
-      "Don't use --dim for body copy — it is labels only.",
-      "Don't use --accent for decorative purposes. Its scarcity is structural.",
-      "Don't use gradient text. Emphasis comes from weight, colour, or size — not gradient.",
-      "Don't use animated backgrounds, scramble/decode headlines, node graphs, or floating pill nav.",
-      "Don't use section numbers (01/02/03) or kicker eyebrows above headings.",
-      "Don't use more than one accent colour."
+      "Don't put fills, borders, shadows or gradients behind cards or tiles.",
+      "Don't use silk (#D42B43) for small text.",
+      "Don't introduce a third accent, or round anything but the stamp and nodes.",
+      "Don't vary ribbon weight for emphasis rather than ownership.",
+      "Don't use the old teal, Bricolage Grotesque or IBM Plex looks on this route, and don't treat the legacy --ground, --accent, --stack-* tokens as part of this system.",
+      "Don't make tiles navigate by link."
     ]
   }
 }

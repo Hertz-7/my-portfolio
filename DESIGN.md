@@ -1,195 +1,242 @@
 ---
-name: Mohammad Aosaf Portfolio
-description: Dark teal-accented editorial portfolio for a senior AI/full-stack engineer
+name: Mohammad Aosaf Portfolio (home page, custody line)
+description: Text set directly on a blue-black ground, with one silk-red ribbon drawn left to right that opens one claim at a time.
 colors:
-  ground: "#04121A"
-  ground2: "#071C25"
-  hair: "#143038"
-  type: "#E6F2F3"
-  prose: "#BFD2D6"
-  dim: "#7B979E"
-  accent: "#2FC9C2"
+  ink: "#0E1420"
+  bone: "#EAE2CE"
+  card-ink: "#141A28"
+  dim: "#A9B0BE"
+  silk: "#D42B43"
+  silk-hi: "#F0677A"
 typography:
   display:
-    fontFamily: "Bricolage Grotesque, Georgia, serif"
-    fontSize: "clamp(2.1rem, 4.7vw, 3.6rem)"
-    fontWeight: 700
-    lineHeight: 1.08
-    letterSpacing: "-0.028em"
+    fontFamily: "Zilla Slab, Georgia, serif"
+    fontSize: "clamp(38px, 5.2vw, 72px)"
+    fontWeight: 500
+    lineHeight: 1
+    letterSpacing: "-0.015em"
   headline:
-    fontFamily: "Bricolage Grotesque, Georgia, serif"
-    fontSize: "clamp(1.45rem, 2vw, 2.05rem)"
-    fontWeight: 700
+    fontFamily: "Zilla Slab, Georgia, serif"
+    fontSize: "clamp(30px, 3vw, 42px)"
+    fontWeight: 500
+    lineHeight: 1.04
+    letterSpacing: "-0.012em"
+  title:
+    fontFamily: "Zilla Slab, Georgia, serif"
+    fontSize: "20px"
+    fontWeight: 600
     lineHeight: 1.1
-    letterSpacing: "-0.014em"
+  figure:
+    fontFamily: "Zilla Slab, Georgia, serif"
+    fontSize: "27px"
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: "-0.01em"
   body:
-    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
-    fontSize: "1.02rem"
+    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "14px"
     fontWeight: 400
-    lineHeight: 1.74
-    letterSpacing: "0.005em"
+    lineHeight: 1.5
+  lede:
+    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "clamp(15.5px, 1.2vw, 18px)"
+    fontWeight: 400
+    lineHeight: 1.4
   label:
-    fontFamily: "IBM Plex Mono, Courier New, monospace"
-    fontSize: "9–10px"
-    fontWeight: 400
-    letterSpacing: "0.16–0.22em"
-    case: uppercase
+    fontFamily: "Zilla Slab, Georgia, serif"
+    fontSize: "10.5px"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "0.12em"
 rounded:
-  sm: "2px"
-  card: "12px"
+  none: "0"
+  round: "50%"
 spacing:
-  sm: "0.25rem"
-  md: "0.5rem"
-  lg: "1rem"
-  xl: "1.5rem"
-  2xl: "2rem"
-  3xl: "3rem"
-  4xl: "4rem"
+  page-x: "clamp(24px, 6.9vw, 100px)"
+  hang: "52px"
+  tile-hang: "34px"
+  pole-offset: "26px"
+  tile-pole: "-12px"
+  card-width: "clamp(270px, 21vw, 330px)"
 components:
-  button-filled:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.ground}"
-    rounded: "{rounded.sm}"
-    padding: "10px 20px"
-  button-ghost:
-    textColor: "{colors.dim}"
-    borderColor: "{colors.hair}"
-    borderWidth: "1px"
-    rounded: "{rounded.sm}"
-    padding: "10px 20px"
-  button-ghost-hover:
-    textColor: "{colors.accent}"
-    borderColor: "{colors.accent}"
-  tag:
-    textColor: "{colors.dim}"
-    borderColor: "{colors.hair}"
-    borderWidth: "1px"
-    rounded: "{rounded.sm}"
-    padding: "4px 8px"
   card:
-    backgroundColor: "{colors.ground2}"
-    borderColor: "{colors.hair}"
-    borderWidth: "1px"
-    rounded: "{rounded.card}"
-    padding: "1.5rem–2rem"
-  nav-link:
+    backgroundColor: "transparent"
+    textColor: "{colors.bone}"
+    rounded: "{rounded.none}"
+    padding: "18px 0 0"
+    width: "clamp(270px, 21vw, 330px)"
+  card-child:
+    backgroundColor: "transparent"
+    textColor: "{colors.bone}"
+    width: "clamp(250px, 19vw, 300px)"
+  card-maintained:
+    backgroundColor: "transparent"
+    textColor: "{colors.bone}"
+  tile:
+    backgroundColor: "transparent"
+    textColor: "{colors.bone}"
+    padding: "13px 0 6px"
+    width: "min(clamp(340px, 34vw, 460px), 100% - 2 x page-x)"
+  tile-off:
+    backgroundColor: "transparent"
     textColor: "{colors.dim}"
-    hoverTextColor: "{colors.accent}"
-    fontFamily: "IBM Plex Mono, Courier New, monospace"
-    fontSize: "10px"
-    letterSpacing: "0.18em"
-    case: uppercase
+  button:
+    backgroundColor: "{colors.bone}"
+    textColor: "{colors.card-ink}"
+    rounded: "{rounded.none}"
+    padding: "10px 15px"
+  button-quiet:
+    backgroundColor: "transparent"
+    textColor: "{colors.bone}"
+    rounded: "{rounded.none}"
+  rail:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.dim}"
+    padding: "13px 14px"
+  stamp:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.bone}"
+    rounded: "{rounded.round}"
+    size: "104px"
 ---
 
-# Design System: Mohammad Aosaf Portfolio
+# Design System: Mohammad Aosaf Portfolio (home page)
+
+Scope note: this records the home page (`/`) only, as built. The case-study pages under `src/app/work` keep an older teal look through `src/app/work/layout.tsx` (it also loads their own fonts); that look is not part of this system, and the legacy teal tokens still sitting in `globals.css` `:root` belong to it. `--cl-silk-text` and `--cl-card-dim` are still declared in `globals.css` but nothing on the home page uses them, so they are not recorded here.
 
 ## Overview
 
-**Creative North Star: "The Deep Station"**
+**Creative North Star: "The Custody Line"**
 
-A subterranean control room where every signal earns its place. Dark teal depths create a focused, engineered atmosphere — the portfolio of someone who builds production systems, not presentations. The aesthetic is evidence-logged and deliberate: no decoration without function, no flair without proof.
+One continuous ribbon runs left to right across a blue-black page, drawn by scrolling, and each fold in it hangs the evidence for one claim from a short pole. There are no boxes: text sits directly on the ground, and the ribbon is the interface. Its weight and stroke style carry meaning, so the page needs no icons, badges or colour coding beyond it. The page is flat and quiet; the only motion of consequence is the ribbon being drawn and the single card being read unfolding.
 
-The visual grammar is editorial and restrained. A near-black ground anchors everything; a single cool teal accent (`#2FC9C2`) operates as a precision tool — applied to exactly one phrase in the H1, section labels, CTAs, and focus rings. Its rarity is the point. Typography mixes a distinctive display grotesque (Bricolage Grotesque) for headlines with a workhorse body sans (IBM Plex Sans) and an information-dense mono label face (IBM Plex Mono). The four-tier text colour system (`--type` / `--prose` / `--dim` / `--accent`) is a strict codebase rule that shapes every text decision.
+The page is a pinned full-window stage. Vertical scrolling moves a wide track sideways (1.25px of scroll per pixel of travel), and cards alternate above and below the ribbon. The three chooser tiles are one vertical stack under the start of the ribbon. Without JavaScript, with reduced motion, or in a window under 700px tall or under 340px wide, the same content is a plain vertical list with a spine, everything open. Slab headlines against a plain grotesque body give a stamped-ledger feel; bone on ink gives a paper-on-slate feel.
 
 **Key Characteristics:**
-- Abyssal teal-black palette with single luminous accent — no secondary colour dilution
-- Flat surfaces with tonal layering (ground → ground2 → hair) — zero decorative shadows
-- Mono uppercase labels at tight tracking (0.16–0.22em) create technical authority
-- Display headline in Bricolage Grotesque with strong negative tracking (-0.028em)
-- Four-tier text system enforced across all components: `--type` headings / `--prose` body / `--dim` labels / `--accent` CTAs
+- Ink ground, bone text, one accent (silk red) in two tints, almost entirely the ribbon and the bars.
+- Line style is vocabulary: thick solid = built or architected for an employer; thin solid = the owner's own work; dashed = maintained, not built; dotted ghost = road ahead.
+- No boxes, fills, borders or shadows on cards or tiles; a short bar on the side nearest the ribbon marks each one.
+- Only the card being read is open; the rest show title, who-did-what line and tag.
+- Content is always real HTML; the ribbon is a measured SVG overlay that follows the layout.
 
 ## Colors
 
-Deep teal-black palette anchored by a single luminous accent. The palette is deliberate and narrow — every colour has a specific role with no redundancy.
+Two surfaces' worth of palette used on one surface: ink ground, bone text, one muted text colour, one red in two tints.
 
-### Primary / Accent
-- **Abyssal Teal** (#2FC9C2): Used on exactly one phrase in the H1 (`production AI systems`), section eyebrows, CTAs, hover states, and `::focus-visible` rings. Its scarcity is structural — not a preference, a rule.
+### Primary
+- **Silk Red** (`{colors.silk}`, #D42B43): the thick ribbon and its poles, the heavy bar on employer cards and tiles (4px), the maintained card's dashed bar, section rules, thick nodes, the nib ring.
+- **Silk Highlight** (`{colors.silk-hi}`, #F0677A): the thin ribbon and its poles, the 2px bar on own-work cards and tiles, the open card's filled node, tags, links, the "Open" cue, focus outlines (3px), the progress bar, selection tint, and the plain-list spine for own work.
 
-### Neutrals
-- **Deep Ground** (#04121A): Page background. The abyss.
-- **Surface Ground** (#071C25): Card backgrounds, preview panels, elevated containers. One step tonal above ground.
-- **Hairline** (#143038): All borders — 1px hairlines separating sections, cards, nav elements. The only separator language.
-- **Type** (#E6F2F3): Headings, emphasized words, strong body text.
-- **Prose** (#BFD2D6): All body copy. One step down from type — readable but not competing.
-- **Dim** (#7B979E): Mono labels, eyebrows, meta, captions. Never used for body copy.
+### Neutral
+- **Ink** (`{colors.ink}`, #0E1420): page ground, node fill, stamp fill, progress strip (92% alpha). Also the theme colour.
+- **Bone** (`{colors.bone}`, #EAE2CE): all primary text, the filled buttons, hero links (underlined at 40% alpha).
+- **Card Ink** (`{colors.card-ink}`, #141A28): text on the filled bone buttons only.
+- **Dim** (`{colors.dim}`, #A9B0BE): secondary text (who-did-what line, check line, section intros, tile legend, progress strip), unchosen tiles, and the dotted ghost line (0.38 opacity).
 
-**The One Voice Rule.** The accent appears on ≤10% of any given screen. Its rarity is the point — it marks what matters.
+### Named Rules
+**The Two-Reds Rule.** Silk (#D42B43) is the line and bar colour; silk-hi (#F0677A) is the red that is read as small text, link or tag on the ink ground. Never set small text in silk.
+
+**The Weight Means Ownership Rule.** Thick red means built or architected for an employer, thin means own work, dashed means maintained and not built. Never pick weight for emphasis.
 
 ## Typography
 
-**Display Font:** Bricolage Grotesque (Google Fonts, variable `--font-display`) with Georgia serif fallback.
-**Body Font:** IBM Plex Sans (Google Fonts, variable `--font-body`) with system-ui fallback.
-**Label/Mono Font:** IBM Plex Mono (Google Fonts, variable `--font-mono`) with Courier New fallback.
+**Display and Headline Font:** Zilla Slab (500, 600, 700 loaded via next/font; 500 for the name and headings, 600 for titles, figures and tags), fallback Georgia, serif.
+**Body Font:** Hanken Grotesk (default weights; 400 for text, 500 and 600 for links, check lines and buttons), fallback system-ui, sans-serif.
 
-**Character:** Editorial authority with engineering precision. The Bricolage Grotesque display face brings distinctive, slightly condensed headlines with strong negative tracking. IBM Plex Sans carries long-form body at a comfortable 1.74 line-height. IBM Plex Mono labels everything operational — nav, tags, metadata — in tight uppercase tracking that signals control and specificity.
+**Character:** a stamped slab voice for names and figures over a neutral grotesque for reading.
 
 ### Hierarchy
-- **Display** (700, clamp 2.1–3.6rem, line-height 1.08, tracking -0.028em): H1 hero headline only. Used once per page.
-- **Headline** (700, clamp 1.45–2.05rem, line-height 1.1, tracking -0.014em): Work entry titles, section headings inside cards.
-- **Body** (400, 1.02rem, line-height 1.74, tracking 0.005em): All prose. Max line length 62ch — comfortable reading measure.
-- **Label** (400, 9–10px, tracking 0.16–0.22em, uppercase): Mono labels for nav, tags, eyebrows, meta, CTAs.
+- **Display** (500, clamp 38-72px, 1, -0.015em): the name (h1), balanced wrap.
+- **Lede** (400, clamp 15.5-18px, 1.4, bone at 78% over ink, max 40em): the one sentence under the name.
+- **Headline** (500, clamp 30-42px, 1.04): section heads; the closing heading runs clamp 30-46px; "read another section" clamp 24-30px.
+- **Title** (600, 20px, 1.1): card names; 18px for child cards; 19px in the results card; tile names clamp 19-22px (1.1).
+- **Figure** (600, 27px, 1): the three numbers in the results card (25px below 700px).
+- **Body** (400, 14px, 1.5, bone at 90% over ink): open card text; 13.5px in child cards and results rows. Section intros are 14.5px dim, the closing text 15px dim; tile descriptions 13px; hero links 14px.
+- **Meta** (400, 13px, dim, role in bone 600): the who-did-what line under a card title.
+- **Tag** (600, 10.5px, tracked 0.12em, uppercase, Zilla Slab, silk-hi): the attribution tag (for example the maintained-not-built mark). The stamp is 11px at 0.1em.
 
-**The Mono Label Rule.** All UI chrome — nav links, tags, section labels, buttons — uses IBM Plex Mono in uppercase at tight tracking. Body never uses mono. This separation is inviolable.
+### Named Rules
+**The Slab Speaks, Grotesque Reads Rule.** Slab is for the name, headings, figures and the tag; running text, the who-did-what line, links and buttons are Hanken Grotesk.
 
 ## Layout
 
-Single-column sections with contained max-width (1120px) on large viewports. 8px base spacing unit. Sections breathe with generous vertical padding (4xl–6xl / 16–24vh) while internal components stay tight (lg–xl / 1–1.5rem).
+The stage is the window. The first panel is as wide as the window: the hero (name, one sentence, two text links) sits just above the ribbon (52px gap, 42px below 700px wide), which runs at 50% of the window height (45% below 700px wide). The three chooser tiles hang below it as one vertical stack, 34px (30px below 700px wide) under the ribbon, width min(clamp(340px, 34vw, 460px), window less twice the side padding), 8px between tiles, at every window size. Side padding is clamp(24px, 6.9vw, 100px).
 
-The **Work Index** is the primary interactive surface: a 1.1fr/0.9fr split grid — left column for tab-style entry list, right column for a live preview panel that updates on selection. Active rows translate 3.5px right on selection. The grid collapses to stacked at lg breakpoint.
+The tiles hang from one shared pole in the left margin, 12px left of the tiles' left edge (`TILE_POLE` in engine.ts); each tile's bar starts 24px left of the tile and reaches across that pole. The pole is silk, 5px, for the thick tile and silk-hi, 2px, for thin ones; the longest pole is drawn first so the shorter, heavier one sits on top.
 
-Responsive strategy: mobile-first. The header goes full-width with compact padding. The Work Index stacks vertically on mobile. Hero text max-width is 24ch to prevent unwieldy display headlines.
+The record starts right of the opening text: the first stop sits at the larger of 58% of the window width and 96px past the end of the hero text and the tile column, so the first screen shows the first section heading and the first card on the right. In a window too narrow for that (the start would fall within 260px of the right edge) it starts just off screen instead. The stop list spans the whole track but takes no pointer events; only the cards do, so the name, links and choices underneath stay clickable.
+
+Stops follow along a track: each stop is spaced at least clamp(190px, 19% of window, 290px) from the previous one, and same-side cards never closer than 72px. Cards alternate above (`data-side="L"`, resting on their bar) and below (`R`, hanging from it). A pole of 26px from the card's left edge joins each card to a node on the ribbon, which sways 20px above or below the line (12px below 700px wide).
+
+The card nearest 45% of the window width is the one being read. Card widths: clamp(270px, 21vw, 330px); child cards clamp(250px, 19vw, 300px); results clamp(280px, 23vw, 350px); section heads and "read another" clamp(280px, 26vw, 380px); closing clamp(300px, 31vw, 460px). Below 700px wide these become 280/262/290/280/300px.
+
+Plain-list fallback (no JavaScript, reduced motion, under 700px tall or 340px wide): a single column up to 1200px, cards 560px, each stop indented 38px from a left spine (2px silk-hi, 4px silk for employer stops) with a ring node; the ribbon and progress strip are hidden, the tiles are a column of at most 460px with 18px between them, and without JavaScript the tiles are inert summaries.
+
+### Named Rules
+**The Layout Leads, Ribbon Follows Rule.** The ribbon is measured from the laid-out DOM (`.cl-axis` for its height, data attributes on stops and tiles); never position a card to suit the ribbon.
+
+**The Only the Open Card Speaks in Full Rule.** In the horizontal layout exactly one card is open: the one nearest the reading line. Its body and source line unfold, its bar lengthens, its node grows. Every other card keeps its title, who-did-what line and tag visible and folds the rest away. Keyboard focus inside a folded card opens it.
 
 ## Elevation & Depth
 
-**No shadows.** Depth is achieved entirely through tonal layering and hairline borders. The palette has three tonal steps (ground → ground2 → hair) that differentiate surfaces without any shadow vocabulary. This is a deliberate choice: a flat, engineered aesthetic that matches the "builds production systems" positioning.
-
-### Named Rules
-**The Flat-By-Default Rule.** Surfaces are flat at rest. No shadow under any element by default. When an elevated state is needed, reach for `ground2` background before adding shadow.
+Flat. No shadows, fills, borders or gradients on content. Depth is tonal and by position: bone text on ink, unchosen text stepping back to dim. The progress strip sits above content on a 92% ink fill with a 1px bone hairline (14%). The only lift is a 2px upward move of buttons on hover.
 
 ## Shapes
 
-Corner radius is deliberately minimal and functional:
-- **2px** (`rounded-[2px]`): All buttons, ghost links, focus rings — the default corner language.
-- **12px** (`rounded-xl`): Cards and ScrollStack items only — the one exception where slightly softer corners aid scanability.
+Square corners everywhere except the round stamp (104px circle, 2px bone outline at 45% with a 1px inner ring inset 6px) and ribbon nodes. The ribbon uses round line caps.
 
-**The Hairline Border Rule.** All separation uses 1px `--hair` borders. No thicker, no coloured left-border accent on cards, no gradient dividers.
+The ribbon: one SVG path per stop, a level start then a sideways S through every stop, drawn with stroke-dashoffset as scroll reaches it (drawn up to 86% of the window width, scrubbed in both directions). Thick: 13px silk with a 2px silk-hi highlight at 0.6 opacity; thin: 4px silk-hi. Below 700px wide: 9px, 1.5px and 3px. Poles are 5px thick (2px thin), dashed `6 5` when the card is maintained. Nodes are ink-filled rings (radius 8 thick, 6 thin, 10 for section heads and the closing stop); the node of the open card grows 1.45x and fills silk-hi. The nib is a bone dot (radius 7, 5 narrow) ringed in silk at the drawing point. The ghost line is dotted (`2 12`, 2px, dim at 0.38 opacity) and traces the road ahead.
+
+The bar on each card and tile: 56px long (open card 104px; tile bar is 52px in the horizontal layout and widens on hover or when chosen), 4px silk for employer work, 2px silk-hi for own work, 3px for child cards, and a 7px-on 5px-off dashed silk gradient for maintained cards. It sits on top for cards below the ribbon and at the bottom for cards above it.
 
 ## Components
 
-### Buttons
-- **Filled (primary):** Background `#2FC9C2`, text `#04121A`. 2px radius. Padding 10px 20px. Mono uppercase label at 10px / 0.18em tracking. Hover: opacity 0.9. Focus: 2px `--accent` ring with 2px `--ground` offset.
-- **Ghost:** Text `--dim`, 1px `--hair` border. Hover: border and text shift to `--accent`. 2px radius. Used for secondary actions and inline text links (PlainLink).
+### Hero
+The name (h1, never hidden while loading), one sentence, and two underlined text links (Email me, Résumé (PDF)): Hanken 500 14px, bone, 1px underline at 40% alpha that turns silk-hi on hover. No buttons here.
 
-### Navigation
-- Sticky top header, 62px height. Mono uppercase labels at 10px / 0.18em tracking. `--dim` at rest, `--accent` on hover/active. 1px `--hair` bottom border. Backdrop blur (`backdrop-blur-md`) on a semi-transparent ground background.
+### Card
+Text on the ground, no box. Padding 18px on the bar side (20px at the bottom for cards above the ribbon). Content order: title, who-did-what line, tag, then a folding detail block (body, then a check line with an underlined silk-hi link and small arrow, or plain dim text when there is nothing to open). Bar and weight rules above. **Maintained** cards use the dashed bar and always show their tag. **Child cards** (products that belong to the employer card before them) are smaller: 18px title, 13.5px body, 3px bar. Folded cards have titles at 82% bone.
 
-### Tags / Chips
-- Mono uppercase text at 9px / 0.16em tracking. `--dim` text on 1px `--hair` border. 2px radius. Used inside work entry preview panels.
+### Results Card
+A card with a 19px title and, in its detail block, three rows: an 82px figure column (27px slab) beside 13.5px text, separated by 1px bone hairlines at 18% alpha (74px column and 25px figures below 700px).
 
-### Cards / Containers
-- Background: `--ground2`. 1px `--hair` border. 12px radius. Internal padding: 1.5–2rem.
-- Preview panel in Work Index: `--ground2` background, 1px `--hair` border, 6–8 padding.
+### Chooser Tile
+A button, not a link: it picks a section and, once chosen, moves focus to that section's heading. Text on the ground with a bar on top (4px silk or 2px silk-hi). Three tiles form one vertical column, 8px apart, on every screen size; the horizontal layout hangs them from a shared pole in the left margin and the bar (52px long, starting 24px left of the tile) reaches across that pole, widening to the full tile plus 24px on hover or when chosen. In the plain list the bar is 56px and widens to full width. Padding 13px 0 6px (16px on top in the plain list). Name (slab 600, clamp 19-22px), a 13px description 4px below it, and a legend at the foot with a drawn sample of the line weight (40x12), its label in dim 12px, and an "Open" or "Show everything" cue in silk-hi. Unchosen tiles step back: name and text in dim, bar at 50% opacity. Disabled until hydrated. Pressing the chosen tile returns to everything.
 
-### Work Index
-- Two-column grid (1.1fr left tabs, 0.9fr right preview). Active row shifts 3.5px right with `--type` colour on title and `--accent` on role label. Inactive rows: `--dim` for both. Keyboard navigable (arrow keys). Tab-style interaction without tab styling.
+### Section Head
+A 48px rule (2px silk, silk-hi for own work) above a headline and a 14.5px dim intro. The first heading of a chosen section takes programmatic focus.
 
-### Skip Link
-- Screen-reader-only by default. On focus: `--accent` background, `--ground` text, mono 10px uppercase, 2px radius. Positioned top-left.
+### Stamp
+A faded round bone-outline seal sitting on the ribbon itself, marking the present day. Decorative, tracked slab 11px.
+
+### Closing Block
+Headline, 15px dim text, then buttons. **Buttons** (`.cl-btn`) are square, 10px 15px, Hanken 600 14px, filled bone with card-ink text and a bone border, hovering to white and lifting 2px; the quiet variant has a transparent ground, bone text and a 45% bone border. The same buttons appear in "Read another section".
+
+### Progress Strip
+Fixed to the bottom of the window, full width: the section name (slab 600 16px, bone) and the open card (13.5px, truncated), with a 2px silk-hi bar across its top edge scaled by scroll progress. Hidden at the start of the track. Presentational only.
+
+### Plain-List Fallback
+The vertical layout described under Layout: spine, ring nodes, everything open, same bars.
+
+### Focus and Motion
+Focus is a 3px silk-hi outline, 3px offset, on links, buttons and section headings. One curve throughout: `cubic-bezier(0.2, 0.8, 0.2, 1)`. The level start of the ribbon draws over 1.5s on load (cubic ease-out); the hero's secondary text and tiles rise 14px and fade (0.9s, staggered 0.1s each, tiles from 0.9s); stops rise 16px and fade (0.7-0.8s) as the ribbon reaches them; bars lengthen and cards fold over 0.55s. Reduced motion does not animate: it gets the plain list.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use the accent `#2FC9C2` exclusively for CTAs, focus rings, active states, and the single emphasized headline phrase.
-- **Do** use IBM Plex Mono in uppercase for all UI chrome (nav, tags, labels, buttons).
-- **Do** enforce the four-tier text colour system: `--type` for headings, `--prose` for body, `--dim` for labels, `--accent` for active/emphasis.
-- **Do** use `--ground2` background to elevate surfaces from `--ground` — this is the only depth mechanism.
-- **Do** use 1px `--hair` borders for all separations.
+- **Do** let ribbon weight and stroke carry meaning: thick solid = employer, thin solid = own work, dashed = maintained, dotted = ahead.
+- **Do** use #F0677A for any small red text or link on ink, and keep #D42B43 for lines and bars.
+- **Do** state a role and a check source on every card, and keep the who-did-what line and tag visible on folded cards.
+- **Do** mark each card with a bar on the side nearest the ribbon instead of boxing it.
+- **Do** keep tiles as buttons that choose a section and move focus to its heading, stacked as one column on every screen size.
 
 ### Don't:
-- **Don't** add shadows to any element. Depth comes from tonal layering.
-- **Don't** use `--dim` for body copy — it is labels only.
-- **Don't** use `--accent` for decorative purposes. Its scarcity is structural.
-- **Don't** use gradient text. Emphasis comes from weight, colour, or size — not gradient.
-- **Don't** use animated backgrounds, scramble/decode headlines, node graphs, or floating pill nav — explicitly ruled out in the product brief.
-- **Don't** use section numbers (01/02/03) or kicker eyebrows above headings.
-- **Don't** use more than one accent colour.
+- **Don't** put fills, borders, shadows or gradients behind cards or tiles.
+- **Don't** use silk (#D42B43) for small text.
+- **Don't** introduce a third accent, or round anything but the stamp and nodes.
+- **Don't** vary ribbon weight for emphasis rather than ownership.
+- **Don't** use the old teal, Bricolage Grotesque or IBM Plex looks on this route, and don't treat the legacy `--ground`, `--accent`, `--stack-*` tokens as part of this system.
+- **Don't** make tiles navigate by link.
+- **Don't** set the tiles back into a row or grid; the 900px three-across breakpoint is gone.
+
+Not canonized (defects the build carries): the attribution tag (10.5px), stamp (11px), tile legend (12px) and check line (12.5px) sit at or under 12.5px, and the tag is tracked uppercase slab; these small sizes should not spread to new surfaces. Child cards use a 3px bar that no rule above explains beyond "smaller card".

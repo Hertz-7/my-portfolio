@@ -1,29 +1,24 @@
-import type { Metadata } from "next";
-import { Bricolage_Grotesque, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Zilla_Slab, Hanken_Grotesk } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
-import { Spotlight } from "@/components/Spotlight";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-display",
+const zillaSlab = Zilla_Slab({
+  variable: "--font-slab",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["500", "600", "700"],
   display: "swap",
 });
 
-const ibmPlexSans = IBM_Plex_Sans({
-  variable: "--font-body",
+const hankenGrotesk = Hanken_Grotesk({
+  variable: "--font-grotesk",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   display: "swap",
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
-  variable: "--font-mono-src",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  display: "swap",
-});
+export const viewport: Viewport = {
+  themeColor: "#0E1420",
+};
 
 const BASE_URL = "https://mohammadaosaf.com";
 
@@ -33,7 +28,7 @@ export const metadata: Metadata = {
     template: "%s — Mohammad Aosaf",
   },
   description:
-    "AI & Full-Stack Engineer building production agentic AI systems end to end — multi-agent reasoning, RAG pipelines, and scalable full-stack platforms.",
+    "AI & Full-Stack Engineer building production agentic AI systems end to end.",
   metadataBase: new URL(BASE_URL),
   alternates: { canonical: BASE_URL },
   openGraph: {
@@ -74,16 +69,20 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bricolage.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable} antialiased h-full`}
+      className={`${zillaSlab.variable} ${hankenGrotesk.variable} antialiased h-full`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full bg-[var(--ground)] text-[var(--prose)]">
+      <head>
+        {/* Lets CSS tell "JavaScript is running" from "it is not" before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+      </head>
+      <body className="min-h-full bg-[var(--cl-ink)] text-[var(--cl-bone)]">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[var(--accent)] focus:text-[var(--ground)] focus:text-[11px] focus:tracking-[0.2em] focus:uppercase focus:rounded-[2px]"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[var(--cl-bone)] focus:text-[var(--cl-card-ink)] focus:text-sm focus:font-semibold"
         >
           Skip to content
         </a>
-        <Spotlight />
         {children}
         <Analytics />
       </body>

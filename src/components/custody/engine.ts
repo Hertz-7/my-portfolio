@@ -1,0 +1,557 @@
+/**
+ * Ribbon engine for the home page: one line that runs left to right.
+ *
+ * The page is ordinary HTML. When the viewport is big enough and the visitor
+ * has not asked for reduced motion, this module switches the page to its
+ * horizontal layout: it pins the stage to the viewport, places every stop along
+ * a track, draws one SVG ribbon through them, and turns vertical scrolling into
+ * sideways travel along that track. Every frame is a pure function of scrollY,
+ * so scrolling back un-draws the line exactly.
+ *
+ * Otherwise (no JavaScript, reduced motion, a short or tiny viewport) it sets
+ * data-layout="v" and does nothing else: the CSS lays the same content out as a
+ * plain vertical list.
+ *
+ * Markers it reads from the DOM:
+ *   .cl-pin .cl-view .cl-track   the scroll runway, the pinned window, the track
+ *   .cl-axis                     zero-size marker whose top is the ribbon's y
+ *   [data-tile]                  chooser tiles (data-tile = section id, data-weight)
+ *   [data-stop]                  one per stop: data-kind, data-line, data-weight,
+ *                                data-side (L = above the ribbon, R = below),
+ *                                data-variant, data-label, data-line-name
+ *   [data-card]                  inside a stop: the box that hangs from the ribbon
+ *   [data-rail]                  the fixed progress strip; idle wording comes from
+ *                                data-idle-section and data-idle-stop
+ */
+
+const NS = "http://www.w3.org/2000/svg";
+const SILK = "#D42B43";
+const SILK_HI = "#F0677A";
+const INK = "#0E1420";
+const DIM = "#A9B0BE";
+const BONE = "#EAE2CE";
+
+/** Distance from a card's left edge to the pole that joins it to the ribbon. */
+const POLE = 26;
+/** Same-side cards never get closer than this. */
+const SAME_SIDE_GAP = 72;
+/** Vertical scroll needed per pixel of sideways travel. More is slower. */
+const SPEED = 1.25;
+/** The ribbon is drawn up to this share of the viewport width. */
+const HEAD_SHARE = 0.86;
+const INTRO_MS = 1500;
+/** Below this the page stays a vertical list. */
+const MIN_W = 340;
+const MIN_H = 700;
+/** The card whose middle is nearest this share of the window width is the one being read. */
+const READ_AT = 0.45;
+/** The chooser tiles are one column: their shared pole runs in the left margin, this far from the tiles' left edge. */
+const TILE_POLE = -12;
+
+type Kind = "head" | "card" | "results" | "stamp" | "more" | "end";
+
+interface StopInfo {
+  li: HTMLElement;
+  card: HTMLElement;
+  kind: Kind;
+  line: string;
+  lineName: string;
+  label: string;
+  thick: boolean;
+  maintained: boolean;
+  above: boolean;
+  left: number;
+  cardW: number;
+  nx: number;
+  ny: number;
+  /** The node drawn on the ribbon for this stop (none for the stamp). */
+  nodeEl: SVGCircleElement | null;
+}
+
+interface Seg {
+  els: SVGPathElement[];
+  length: number;
+  x0: number;
+  x1: number;
+}
+
+interface Reveal {
+  x: number;
+  els: Element[];
+}
+
+export interface Engine {
+  refresh(): void;
+  /** Moves to the first stop of the current section. False when the page is a plain list. */
+  goToStart(): boolean;
+  destroy(): void;
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+function svgEl<K extends keyof SVGElementTagNameMap>(
+  name: K,
+  attrs: Record<string, string | number>,
+): SVGElementTagNameMap[K] {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, String(attrs[k]));
+  return e;
+}
+
+/** A sideways S: leaves and arrives level, so the ribbon reads as a calm wave. */
+function wave(x0: number, y0: number, x1: number, y1: number) {
+  const k = 0.5 * (x1 - x0);
+  return `M${x0} ${y0} C${x0 + k} ${y0} ${x1 - k} ${y1} ${x1} ${y1}`;
+}
+
+export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
+  const reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const pin = stage.querySelector<HTMLElement>(".cl-pin");
+  const view = stage.querySelector<HTMLElement>(".cl-view");
+  const track = stage.querySelector<HTMLElement>(".cl-track");
+  const axis = stage.querySelector<HTMLElement>(".cl-axis");
+  const rail = stage.querySelector<HTMLElement>("[data-rail]");
+  const railLine = rail?.querySelector<HTMLElement>("[data-rail-line]") ?? null;
+  const railStop = rail?.querySelector<HTMLElement>("[data-rail-stop]") ?? null;
+
+  let horizontal = false;
+  let W = 0;
+  let H = 0;
+  let trackW = 0;
+  let maxX = 0;
+  let pinTop = 0;
+  let stops: StopInfo[] = [];
+  let segs: Seg[] = [];
+  let reveals: Reveal[] = [];
+  let nib: SVGCircleElement | null = null;
+  let drawAll = false;
+  let introStart = 0;
+  let firstRun = true;
+  let suspendFocus = false;
+  let currentX = 0;
+  /** Index into stops of the card being read, or -1. */
+  let reading = -1;
+  let raf = 0;
+  let refreshRaf = 0;
+  let destroyed = false;
+
+  function clearReading() {
+    for (const c of stage.querySelectorAll(".cl-card.is-current")) c.classList.remove("is-current");
+    reading = -1;
+  }
+
+  function vertical() {
+    horizontal = false;
+    clearReading();
+    stage.dataset.layout = "v";
+    stage.style.removeProperty("--cl-w");
+    if (pin) pin.style.height = "";
+    if (track) {
+      track.style.width = "";
+      track.style.transform = "";
+    }
+    for (const li of stage.querySelectorAll<HTMLElement>("[data-stop]")) li.style.left = "";
+    svg.replaceChildren();
+    segs = [];
+    reveals = [];
+    stops = [];
+    nib = null;
+    if (rail) rail.dataset.hidden = "true";
+  }
+
+  /** Layout position relative to the track. Walks offsetParent, so reveal transforms never skew it. */
+  function rel(el: HTMLElement) {
+    let l = 0;
+    let t = 0;
+    let e: HTMLElement | null = el;
+    while (e && e !== track) {
+      l += e.offsetLeft;
+      t += e.offsetTop;
+      e = e.offsetParent as HTMLElement | null;
+    }
+    return { l, t, w: el.offsetWidth, h: el.offsetHeight };
+  }
+
+  function refresh() {
+    if (destroyed) return;
+    const want = !reducedMq.matches && window.innerWidth >= MIN_W && window.innerHeight >= MIN_H;
+    if (!want || !pin || !view || !track || !axis) {
+      vertical();
+      return;
+    }
+
+    horizontal = true;
+    stage.dataset.layout = "h";
+    drawAll = /(^|[#,])draw(,|$)/.test(location.hash);
+    W = view.clientWidth;
+    H = view.clientHeight;
+    stage.style.setProperty("--cl-w", `${W}px`);
+    pinTop = pin.getBoundingClientRect().top + window.scrollY;
+    const lineY = axis.offsetTop;
+    const narrow = W < 700;
+    const amp = narrow ? 12 : 20;
+    const wThick = narrow ? 9 : 13;
+    const wThin = narrow ? 3 : 4;
+    const mode = stage.dataset.mode ?? "everything";
+    const dimmed = (line: string) => mode !== "everything" && mode !== line;
+    const minStep = Math.round(clamp(W * 0.19, 190, 290));
+
+    /* ---------- place the stops along the track ---------- */
+    const items = [...stage.querySelectorAll<HTMLElement>("[data-stop]")];
+    const cards = items.map((li) => li.querySelector<HTMLElement>("[data-card]") ?? li);
+    const widths = cards.map((c) => c.offsetWidth); // read everything before writing anything
+    const sideEnd = { up: -1e9, down: -1e9 };
+    // The record starts just right of the opening text, so the first screen is
+    // not half empty and shows that the line goes on. On a window too narrow for
+    // that, it starts off screen.
+    let textRight = 0;
+    for (const el of stage.querySelectorAll<HTMLElement>(".cl-hero > *, .cl-tiles")) {
+      const r = rel(el);
+      textRight = Math.max(textRight, r.l + r.w);
+    }
+    const peekAt = Math.max(W * 0.58, textRight + 96);
+    const startLeft = peekAt <= W - 260 ? Math.round(peekAt) : W + 24;
+    let prevLeft = startLeft - minStep;
+    stops = items.map((li, i) => {
+      const card = cards[i];
+      const kind = (li.dataset.kind ?? "card") as Kind;
+      const above = li.dataset.side !== "R";
+      const cardW = widths[i];
+      let left: number;
+      if (kind === "stamp") {
+        left = prevLeft + minStep;
+      } else {
+        left = Math.max(prevLeft + minStep, (above ? sideEnd.up : sideEnd.down) + SAME_SIDE_GAP);
+        if (above) sideEnd.up = left + cardW;
+        else sideEnd.down = left + cardW;
+      }
+      li.style.left = `${left}px`;
+      prevLeft = left;
+      return {
+        li,
+        card,
+        kind,
+        line: li.dataset.line ?? "",
+        lineName: li.dataset.lineName ?? "",
+        label: li.dataset.label ?? "",
+        thick: li.dataset.weight === "thick",
+        maintained: li.dataset.variant === "maintained",
+        above,
+        left,
+        cardW,
+        nx: kind === "stamp" ? left : left + POLE,
+        ny: kind === "stamp" ? lineY : lineY + (above ? -amp : amp),
+        nodeEl: null,
+      };
+    });
+    clearReading();
+
+    const last = stops[stops.length - 1];
+    trackW = Math.max(W, Math.round(last ? last.left + last.cardW + W * 0.06 : W));
+    maxX = trackW - W;
+    track.style.width = `${trackW}px`;
+    pin.style.height = `${Math.round(maxX * SPEED + H)}px`;
+
+    svg.setAttribute("width", String(trackW));
+    svg.setAttribute("height", String(H));
+    svg.setAttribute("viewBox", `0 0 ${trackW} ${H}`);
+    svg.replaceChildren();
+    segs = [];
+    reveals = [];
+
+    const gGhost = svgEl("g", {});
+    const gSegs = svgEl("g", {});
+    const gStubs = svgEl("g", {});
+    const gNodes = svgEl("g", {});
+    svg.append(gGhost, gSegs, gStubs, gNodes);
+
+    const stroke = (d: string, color: string, width: number, opacity?: number) => {
+      const p = svgEl("path", {
+        d,
+        fill: "none",
+        stroke: color,
+        "stroke-width": width,
+        "stroke-linecap": "round",
+      });
+      if (opacity !== undefined) p.setAttribute("opacity", String(opacity));
+      return p;
+    };
+
+    const node = (cx: number, cy: number, r: number, color: string, w: number, dim: boolean) => {
+      const c = svgEl("circle", { cx, cy, r, fill: INK, stroke: color, "stroke-width": w, class: "cl-node" });
+      if (dim) c.setAttribute("data-dim", "1");
+      gNodes.append(c);
+      return c;
+    };
+
+    const pole = (
+      x: number,
+      y1: number,
+      y2: number,
+      color: string,
+      width: number,
+      dashed: boolean,
+      dim: boolean,
+    ) => {
+      if (Math.abs(y2 - y1) < 2) return null;
+      const s = svgEl("line", { x1: x, y1, x2: x, y2, stroke: color, "stroke-width": width, class: "cl-stub" });
+      if (dashed) s.setAttribute("stroke-dasharray", "6 5");
+      if (dim) s.setAttribute("data-dim", "1");
+      gStubs.append(s);
+      return s;
+    };
+
+    /* ---------- the chooser tiles hang from the first stretch of ribbon ---------- */
+    const tileEls = [...stage.querySelectorAll<HTMLElement>("[data-tile]")];
+    // Longest pole first, so when tiles stack the shorter, thicker pole sits on top.
+    for (const t of [...tileEls].reverse()) {
+      const r = rel(t);
+      const thick = t.dataset.weight === "thick";
+      const x = r.l + TILE_POLE;
+      const rad = thick ? 8 : 6;
+      const dim = dimmed(t.dataset.tile ?? "");
+      const s = pole(x, lineY + rad, r.t, thick ? SILK : SILK_HI, thick ? 5 : 2, false, dim);
+      const n = node(x, lineY, rad, thick ? SILK : SILK_HI, thick ? 4 : 2.5, dim);
+      reveals.push({ x, els: s ? [s, n] : [n] });
+    }
+
+    /* ---------- the ribbon: a level start, then a wave through every stop ---------- */
+    if (stops.length) {
+      const first = stops[0];
+      const startX = -30;
+      const levelEnd = Math.max(W * 0.3, first.nx - 220);
+      let px = levelEnd;
+      let py = lineY;
+      let ghost = `M${startX} ${lineY} L${levelEnd} ${lineY}`;
+
+      const addSeg = (d: string, x0: number, x1: number, thick: boolean) => {
+        const els = thick
+          ? [stroke(d, SILK, wThick), stroke(d, SILK_HI, narrow ? 1.5 : 2, 0.6)]
+          : [stroke(d, SILK_HI, wThin)];
+        if (thick) els[1].setAttribute("transform", `translate(0 ${-wThick * 0.2})`);
+        const length = els[0].getTotalLength();
+        for (const p of els) {
+          p.style.strokeDasharray = String(length);
+          p.style.strokeDashoffset = String(length);
+          gSegs.append(p);
+        }
+        segs.push({ els, length, x0, x1 });
+      };
+
+      addSeg(`M${startX} ${lineY} L${levelEnd} ${lineY}`, startX, levelEnd, first.thick);
+
+      for (const s of stops) {
+        const d = wave(px, py, s.nx, s.ny);
+        ghost += ` ${d}`;
+        addSeg(d, px, s.nx, s.thick);
+
+        const revealEls: Element[] = [s.li];
+        if (s.kind !== "stamp") {
+          const big = s.kind === "head" || s.kind === "end";
+          const cardTop = s.card.offsetTop;
+          const cardBottom = cardTop + s.card.offsetHeight;
+          const rad = big ? 10 : s.thick ? 8 : 6;
+          const color = s.thick || s.maintained || big ? SILK : SILK_HI;
+          const stub = pole(
+            s.nx,
+            s.above ? s.ny - rad : s.ny + rad,
+            s.above ? cardBottom : cardTop,
+            color,
+            s.thick ? 5 : 2,
+            s.maintained,
+            false,
+          );
+          if (stub) revealEls.push(stub);
+          s.nodeEl = node(s.nx, s.ny, rad, color, big ? 4 : s.thick ? 4 : 2.5, false);
+          revealEls.push(s.nodeEl);
+        }
+        reveals.push({ x: s.nx - 40, els: revealEls });
+        px = s.nx;
+        py = s.ny;
+      }
+
+      gGhost.append(
+        svgEl("path", {
+          d: ghost,
+          fill: "none",
+          stroke: DIM,
+          "stroke-width": 2,
+          "stroke-dasharray": "2 12",
+          "stroke-linecap": "round",
+          opacity: 0.38,
+        }),
+      );
+    }
+
+    nib = svgEl("circle", { r: narrow ? 5 : 7, fill: BONE, stroke: SILK, "stroke-width": 3, class: "cl-nib" });
+    nib.style.display = "none";
+    svg.append(nib);
+
+    if (firstRun) {
+      firstRun = false;
+      if (!drawAll && window.scrollY - pinTop < 40) introStart = performance.now();
+    }
+
+    update();
+  }
+
+  function update() {
+    raf = 0;
+    if (destroyed || !horizontal) return;
+    const sy = window.scrollY;
+    const x = clamp((sy - pinTop) / SPEED, 0, maxX);
+    currentX = x;
+    if (track) track.style.transform = `translate3d(${-x}px,0,0)`;
+
+    let reach = drawAll ? 1e9 : x + W * HEAD_SHARE;
+    if (!drawAll && introStart) {
+      const t = Math.min(1, (performance.now() - introStart) / INTRO_MS);
+      const e = 1 - Math.pow(1 - t, 3);
+      reach = Math.min(reach, -30 + e * W);
+      if (t >= 1) introStart = 0;
+      else schedule();
+    }
+
+    let active = -1;
+    let activeF = 0;
+    segs.forEach((s, i) => {
+      const f = clamp((reach - s.x0) / (s.x1 - s.x0 || 1), 0, 1);
+      const off = String(s.length * (1 - f));
+      for (const p of s.els) p.style.strokeDashoffset = off;
+      if (!drawAll && f > 0 && f < 1) {
+        active = i;
+        activeF = f;
+      }
+    });
+
+    if (nib) {
+      if (active >= 0) {
+        const seg = segs[active];
+        const pt = seg.els[0].getPointAtLength(seg.length * activeF);
+        nib.setAttribute("cx", String(pt.x));
+        nib.setAttribute("cy", String(pt.y));
+        nib.style.display = "";
+      } else {
+        nib.style.display = "none";
+      }
+    }
+
+    for (const r of reveals) {
+      const on = reach > r.x;
+      for (const e of r.els) e.classList.toggle("in", on);
+    }
+
+    /* The card being read is the one whose middle is nearest the reading line.
+       It opens, its node grows, and the others fold up. A card has to beat the
+       current one by a margin to take over, so the choice never flickers. */
+    const readX = x + W * READ_AT;
+    const dist = (s: StopInfo) => Math.abs(s.left + s.cardW / 2 - readX);
+    let next = -1;
+    let nextD = W * 0.4;
+    stops.forEach((s, i) => {
+      if (s.kind !== "card" && s.kind !== "results") return;
+      const d = dist(s);
+      if (d < nextD) {
+        next = i;
+        nextD = d;
+      }
+    });
+    if (reading >= 0 && next !== reading && (next < 0 || dist(stops[reading]) - nextD < 40)) {
+      if (dist(stops[reading]) < W * 0.4) next = reading;
+    }
+    if (next !== reading) {
+      if (reading >= 0) {
+        stops[reading].card.classList.remove("is-current");
+        stops[reading].nodeEl?.classList.remove("is-cur");
+      }
+      if (next >= 0) {
+        stops[next].card.classList.add("is-current");
+        stops[next].nodeEl?.classList.add("is-cur");
+      }
+      reading = next;
+    }
+
+    if (rail) {
+      const mid = x + W * 0.5;
+      // Name the card that is open; between cards, the last stop passed.
+      let cur: StopInfo | null = reading >= 0 ? stops[reading] : null;
+      if (!cur) {
+        for (const s of stops) {
+          if (s.kind === "more" || s.kind === "end" || s.kind === "stamp") continue;
+          if (s.nx <= mid) cur = s;
+        }
+      }
+      if (railLine) railLine.textContent = cur ? cur.lineName : (rail.dataset.idleSection ?? "");
+      if (railStop) railStop.textContent = cur ? cur.label : (rail.dataset.idleStop ?? "");
+      rail.style.setProperty("--p", (maxX ? x / maxX : 0).toFixed(4));
+      rail.dataset.hidden = x < 60 ? "true" : "false";
+    }
+  }
+
+  const schedule = () => {
+    if (!raf) raf = requestAnimationFrame(update);
+  };
+  const scheduleRefresh = () => {
+    if (refreshRaf) return;
+    refreshRaf = requestAnimationFrame(() => {
+      refreshRaf = 0;
+      refresh();
+    });
+  };
+
+  /** Tabbing to something off screen brings it into view (the track is clipped, so the browser will not). */
+  function onFocusIn(e: FocusEvent) {
+    if (!horizontal || suspendFocus || !(e.target instanceof HTMLElement)) return;
+    const r = e.target.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return;
+    if (r.left >= 24 && r.right <= W - 24) return;
+    const trackX = r.left + currentX;
+    const target = clamp(trackX - W * 0.2, 0, maxX);
+    window.scrollTo({ top: pinTop + target * SPEED, behavior: "instant" });
+  }
+
+  function goToStart() {
+    if (!horizontal || !stops.length) return false;
+    const target = clamp(stops[0].left - W * 0.12, 0, maxX);
+    const behavior: ScrollBehavior = currentX < target && target - currentX < 2.2 * W ? "smooth" : "instant";
+    suspendFocus = true;
+    window.setTimeout(() => {
+      suspendFocus = false;
+    }, 1000);
+    window.scrollTo({ top: pinTop + target * SPEED, behavior });
+    return true;
+  }
+
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", scheduleRefresh);
+  window.addEventListener("hashchange", scheduleRefresh);
+  stage.addEventListener("focusin", onFocusIn);
+  reducedMq.addEventListener("change", scheduleRefresh);
+  const ro = new ResizeObserver(scheduleRefresh);
+  if (view) ro.observe(view);
+
+  // First build with transitions off, so items already on screen appear in place.
+  stage.dataset.engine = "boot";
+  refresh();
+  void stage.offsetHeight;
+  stage.dataset.engine = "on";
+
+  return {
+    refresh,
+    goToStart,
+    destroy() {
+      destroyed = true;
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", scheduleRefresh);
+      window.removeEventListener("hashchange", scheduleRefresh);
+      stage.removeEventListener("focusin", onFocusIn);
+      reducedMq.removeEventListener("change", scheduleRefresh);
+      ro.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+      if (refreshRaf) cancelAnimationFrame(refreshRaf);
+      vertical();
+      delete stage.dataset.layout;
+      stage.dataset.engine = "idle";
+    },
+  };
+}

@@ -27,6 +27,18 @@
   --slate: var(--prose);
   --mute: var(--dim);
 
+  /* Home page ("custody line"): ink ground, bone cards, one silk-red ribbon. */
+  --cl-ink: #0e1420;
+  --cl-bone: #eae2ce;
+  --cl-dim: #a9b0be;
+  --cl-silk: #d42b43;
+  --cl-silk-hi: #f0677a;
+  --cl-silk-text: #a81f34;
+  --cl-card-ink: #141a28;
+  --cl-card-dim: #6a4a50;
+  --cl-slab: var(--font-slab), "Zilla Slab", Georgia, serif;
+  --cl-grot: var(--font-grotesk), "Hanken Grotesk", system-ui, sans-serif;
+
   /* Font stacks */
   --stack-display: var(--font-display), "Bricolage Grotesque", Georgia, serif;
   --stack-body: var(--font-body), "IBM Plex Sans", system-ui, sans-serif;

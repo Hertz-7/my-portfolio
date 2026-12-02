@@ -1,5 +1,9 @@
-import { Portfolio } from "@/components/Portfolio";
+import { CustodyLine } from "@/components/custody/CustodyLine";
 
 export default function Home() {
-  return <Portfolio />;
+  return (
+    <main id="main-content">
+      <CustodyLine />
+    </main>
+  );
 }
