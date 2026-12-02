@@ -23,7 +23,7 @@
   --cl-px: clamp(24px, 6.9vw, 100px);
   --cl-line: 50%; /* where the ribbon runs, as a share of the window height */
   --cl-hang: 52px; /* gap between the ribbon and the nearest card edge */
-  --cl-tile-hang: 34px; /* the same for the three choices, which sit closer */
+  --cl-tile-hang: 22px; /* the same for the three choices, which sit closer */
   --cl-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --w: min(520px, 100%);
   position: relative;
@@ -36,7 +36,7 @@
   .cl {
     --cl-line: 45%;
     --cl-hang: 42px;
-    --cl-tile-hang: 30px;
+    --cl-tile-hang: 18px;
   }
 }
 
@@ -134,24 +134,26 @@ html:has(.cl) {
   text-decoration-color: var(--cl-silk-hi);
 }
 
-/* The three choices are one short column, so the eye reads them top to bottom
-   like a menu. */
+/* The three choices are a small route map. A trunk drops from the ribbon and
+   each row is a station on its own branch: engine.ts draws the branches, and the
+   ring at the left of each name is drawn here, so the two share their numbers
+   (RING_DX, RING_R, TRUNK_DX in engine.ts). Rows are buttons: they pick a
+   section, they do not navigate. */
 .cl-tiles {
+  --tile-fs: clamp(21px, 1.9vw, 28px);
+  --tile-pad: 46px; /* room for the ring */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 6px;
 }
 
-/* Tiles are buttons: they pick a section, they do not navigate. Text on the
-   ground, with a bar on top that the pole from the ribbon lands on. The bar
-   runs the full width when the tile is chosen or hovered. */
 .cl-tile {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   width: 100%;
-  padding: 13px 0 6px;
+  padding: 12px 0 12px var(--tile-pad);
   text-align: left;
   color: var(--cl-bone);
   text-decoration: none;
@@ -161,30 +163,56 @@ html:has(.cl) {
   appearance: none;
 }
 
-.cl-tile::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 56px;
-  height: 4px;
-  background: var(--cl-silk);
-  transition: width 0.55s var(--cl-ease);
+/* name on the left, the way in on the right */
+.cl-tile-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  height: calc(var(--tile-fs) * 1.2);
 }
 
-.cl-tile.is-thin::before {
-  height: 2px;
+/* the station: an open ring that fills when the row is pointed at or chosen */
+.cl-tile-head::before {
+  content: "";
+  position: absolute;
+  left: -32px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border: 3px solid var(--cl-silk);
+  border-radius: 50%;
+  background: var(--cl-ink);
+  transition:
+    background-color 0.3s,
+    transform 0.45s var(--cl-ease),
+    opacity 0.3s;
+}
+
+.cl-tile.is-thin .cl-tile-head::before {
+  border-width: 2px;
+  border-color: var(--cl-silk-hi);
+}
+
+.cl-tile:not(:disabled):hover .cl-tile-head::before,
+.cl-tile:focus-visible .cl-tile-head::before,
+.cl-tile.is-sel .cl-tile-head::before {
+  background: var(--cl-silk);
+  transform: scale(1.2);
+}
+
+.cl-tile.is-thin:not(:disabled):hover .cl-tile-head::before,
+.cl-tile.is-thin:focus-visible .cl-tile-head::before,
+.cl-tile.is-thin.is-sel .cl-tile-head::before {
   background: var(--cl-silk-hi);
 }
 
-.cl-tile:not(:disabled):hover::before,
-.cl-tile.is-sel::before {
-  width: 100%;
-}
-
 .cl-tile-name {
-  display: block;
-  font: 600 clamp(19px, 1.5vw, 22px) / 1.1 var(--cl-slab);
+  min-width: 0;
+  font: 600 var(--tile-fs) / 1.2 var(--cl-slab);
+  white-space: nowrap;
   transition: color 0.3s;
 }
 
@@ -192,57 +220,99 @@ html:has(.cl) {
   color: #fff;
 }
 
-.cl-tile-text {
+.cl-tile-blurb {
   display: block;
-  margin-top: 4px;
-  font: 400 13px / 1.35 var(--cl-grot);
-  color: color-mix(in srgb, var(--cl-bone) 84%, var(--cl-ink));
-}
-
-.cl-legend {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: auto;
-  padding-top: 5px;
-  font: 500 12px / 1.2 var(--cl-grot);
+  margin-top: 2px;
+  font: 400 14px / 1.4 var(--cl-grot);
   color: var(--cl-dim);
 }
 
-.cl-legend svg {
+/* the way in: an arrow that leans forward when the row is pointed at */
+.cl-tile-arrow {
   flex: none;
-  width: 40px;
+  width: 20px;
   height: 12px;
-  color: var(--cl-silk);
+  color: var(--cl-dim);
+  transition:
+    transform 0.4s var(--cl-ease),
+    color 0.25s;
 }
 
-.cl-tile.is-thin .cl-legend svg {
+.cl-tile:not(:disabled):hover .cl-tile-arrow,
+.cl-tile:focus-visible .cl-tile-arrow {
   color: var(--cl-silk-hi);
+  transform: translateX(5px);
 }
 
-.cl-go {
-  margin-left: auto;
-  font-weight: 600;
+/* on the chosen row the way in becomes the way back out: a close mark that
+   turns a quarter when the row is pointed at */
+.cl-x {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
   color: var(--cl-silk-hi);
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  transition: text-decoration-color 0.2s;
+  transition: transform 0.4s var(--cl-ease);
 }
 
-.cl-tile:not(:disabled):hover .cl-go {
-  text-decoration-color: currentColor;
+.cl-tile:not(:disabled):hover .cl-x,
+.cl-tile:focus-visible .cl-x {
+  transform: rotate(90deg);
 }
 
 /* The two sections that are not chosen step back. */
-.cl-tile.is-off .cl-tile-name,
-.cl-tile.is-off .cl-tile-text {
+.cl-tile.is-off .cl-tile-name {
   color: var(--cl-dim);
 }
 
-.cl-tile.is-off::before {
+.cl-tile.is-off .cl-tile-blurb {
+  color: color-mix(in srgb, var(--cl-dim) 70%, var(--cl-ink));
+}
+
+.cl-tile.is-off .cl-tile-head::before {
   opacity: 0.5;
+}
+
+/* The bright dash that runs down a branch (engine.ts adds .go). It starts
+   quickly at the ribbon and settles as it reaches the station. */
+.cl-flow {
+  stroke-dasharray: 0.18 1.4;
+  stroke-dashoffset: 0.18;
+  pointer-events: none;
+}
+
+.cl-flow.go {
+  animation: cl-flow 0.85s var(--cl-ease) both;
+}
+
+@keyframes cl-flow {
+  from {
+    stroke-dashoffset: 0.18;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+/* The same dash along the main ribbon, which is long, so it is measured in
+   pixels (engine.ts sets --len, the length of the run, and --dur) and is a fixed
+   length however far it travels. */
+.cl-flow.px {
+  stroke-dasharray: 90 100000;
+  stroke-dashoffset: 90px;
+}
+
+.cl-flow.px.go {
+  animation: cl-flow-px var(--dur, 1.2s) var(--cl-ease) both;
+}
+
+@keyframes cl-flow-px {
+  from {
+    stroke-dashoffset: 90px;
+  }
+  to {
+    stroke-dashoffset: calc(var(--len) * -1);
+  }
 }
 
 /* Disabled until the page has hydrated (see CustodyLine.tsx). */
@@ -628,11 +698,31 @@ html:has(.cl) {
 
 .cl:not([data-layout="h"]) .cl-tiles {
   max-width: 460px;
-  gap: 18px;
+  gap: 10px;
 }
 
-.cl:not([data-layout="h"]) .cl-tile {
-  padding-top: 16px;
+/* No ribbon to drop from here, so the rings sit on a plain rail instead: each
+   row draws the stretch of rail from its ring down to the next one. */
+.cl:not([data-layout="h"]) .cl-tile::before {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: calc(12px + var(--tile-fs) * 0.6);
+  bottom: calc(-22px - var(--tile-fs) * 0.6); /* down to the next ring's centre */
+  width: 2px;
+  background: var(--cl-silk-hi);
+  opacity: 0.75;
+}
+
+.cl:not([data-layout="h"]) .cl-tile[data-weight="thick"]::before {
+  left: 20px;
+  width: 4px;
+  background: var(--cl-silk);
+  opacity: 1;
+}
+
+.cl:not([data-layout="h"]) .cl-tile:last-child::before {
+  display: none;
 }
 
 .cl:not([data-layout="h"]) .cl-stops {
@@ -733,23 +823,13 @@ html:has(.cl) {
   justify-content: flex-end;
 }
 
-/* The choices hang in one column from a shared pole in the left margin
-   (engine.ts puts it there); each tile's bar reaches across that pole. */
+/* The choices hang in one column just below the ribbon. engine.ts drops a trunk
+   from the ribbon and draws a branch to the ring of each row. */
 .cl[data-layout="h"] .cl-tiles {
   position: absolute;
   left: var(--cl-px);
-  width: min(clamp(340px, 34vw, 460px), calc(100% - 2 * var(--cl-px)));
+  width: min(clamp(340px, 30vw, 440px), calc(100% - 2 * var(--cl-px)));
   top: calc(var(--cl-line) + var(--cl-tile-hang));
-}
-
-.cl[data-layout="h"] .cl-tile::before {
-  left: -24px;
-  width: 52px;
-}
-
-.cl[data-layout="h"] .cl-tile:not(:disabled):hover::before,
-.cl[data-layout="h"] .cl-tile.is-sel::before {
-  width: calc(100% + 24px);
 }
 
 /* The list spans the whole track so stops can be placed in it, but it must not
@@ -927,13 +1007,15 @@ html:has(.cl) {
 }
 
 .cl-stub,
-.cl-node {
+.cl-node,
+.cl-flow {
   opacity: 0;
   transition: opacity 0.6s;
 }
 
 .cl-stub.in,
-.cl-node.in {
+.cl-node.in,
+.cl-flow.in {
   opacity: 1;
 }
 
@@ -972,7 +1054,8 @@ html:has(.cl) {
 
 /* Without JavaScript the page is a plain list of everything: the chooser has
    nothing to do, so it is shown as a summary and cannot be clicked. */
-html:not(.js) .cl-go {
+html:not(.js) .cl-x,
+html:not(.js) .cl-tile-arrow {
   display: none;
 }
 

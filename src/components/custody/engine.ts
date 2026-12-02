@@ -45,8 +45,18 @@ const MIN_W = 340;
 const MIN_H = 700;
 /** The card whose middle is nearest this share of the window width is the one being read. */
 const READ_AT = 0.45;
-/** The chooser tiles are one column: their shared pole runs in the left margin, this far from the tiles' left edge. */
-const TILE_POLE = -12;
+/*
+ * The chooser is a small route map: a trunk drops from the ribbon and each row
+ * is a station on its own branch. These numbers tie the drawn branches to the
+ * ring that custody.css draws at the left of each row's name
+ * (.cl-tile-head::before), so change them together.
+ */
+/** The station ring's centre, measured from the left edge of the row's name. */
+const RING_DX = -24;
+/** The ring's outer radius (a 16px box). */
+const RING_R = 8;
+/** The trunk runs this far left of the ring's centre. */
+const TRUNK_DX = -34;
 
 type Kind = "head" | "card" | "results" | "stamp" | "more" | "end";
 
@@ -66,6 +76,8 @@ interface StopInfo {
   ny: number;
   /** The node drawn on the ribbon for this stop (none for the stamp). */
   nodeEl: SVGCircleElement | null;
+  /** The bright dash that runs down this stop's pole from the ribbon to the card. */
+  flowEl: SVGPathElement | null;
 }
 
 interface Seg {
@@ -82,8 +94,6 @@ interface Reveal {
 
 export interface Engine {
   refresh(): void;
-  /** Moves to the first stop of the current section. False when the page is a plain list. */
-  goToStart(): boolean;
   destroy(): void;
 }
 
@@ -127,13 +137,39 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
   let drawAll = false;
   let introStart = 0;
   let firstRun = true;
-  let suspendFocus = false;
   let currentX = 0;
   /** Index into stops of the card being read, or -1. */
   let reading = -1;
   let raf = 0;
   let refreshRaf = 0;
   let destroyed = false;
+  /** The bright dash that runs down each chooser branch, by row id. */
+  let flowEls: Record<string, SVGPathElement> = {};
+  /** The bright dash that runs along the first stretch of the main ribbon. */
+  let ribbonFlow: SVGPathElement | null = null;
+  /** How long that dash takes, in ms, so a follow-up pulse can start as it arrives. */
+  let ribbonFlowMs = 0;
+  /** The chooser row or card under the pointer, so a pulse plays once per visit. */
+  let litRow: HTMLElement | null = null;
+  let litCard: HTMLElement | null = null;
+  let lastMode = stage.dataset.mode ?? "everything";
+  /** True while refresh() rebuilds the page, so a rebuild does not pulse by itself. */
+  let quiet = false;
+
+  /** Runs one bright dash along a drawn path (restarting it if it is mid-run). */
+  function pulse(el: Element | null | undefined, delayMs = 0) {
+    if (!el || reducedMq.matches) return;
+    const e = el as SVGElement;
+    e.classList.remove("go");
+    e.style.animationDelay = delayMs ? `${delayMs}ms` : "";
+    void e.getBoundingClientRect(); // restart the animation
+    e.classList.add("go");
+  }
+
+  /** Runs one bright dash down a chooser branch, from the ribbon to its station. */
+  function playFlow(id: string) {
+    pulse(flowEls[id]);
+  }
 
   function clearReading() {
     for (const c of stage.querySelectorAll(".cl-card.is-current")) c.classList.remove("is-current");
@@ -156,6 +192,8 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
     reveals = [];
     stops = [];
     nib = null;
+    flowEls = {};
+    ribbonFlow = null;
     if (rail) rail.dataset.hidden = "true";
   }
 
@@ -242,6 +280,7 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
         nx: kind === "stamp" ? left : left + POLE,
         ny: kind === "stamp" ? lineY : lineY + (above ? -amp : amp),
         nodeEl: null,
+        flowEl: null,
       };
     });
     clearReading();
@@ -262,8 +301,21 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
     const gGhost = svgEl("g", {});
     const gSegs = svgEl("g", {});
     const gStubs = svgEl("g", {});
+    const gFlow = svgEl("g", {});
     const gNodes = svgEl("g", {});
-    svg.append(gGhost, gSegs, gStubs, gNodes);
+    svg.append(gGhost, gSegs, gStubs, gFlow, gNodes);
+    flowEls = {};
+    ribbonFlow = null;
+
+    /** A bright dash that can be run along `d`. Path length is normalised to 1 unless it is a long run (see custody.css). */
+    const flowPath = (d: string, width: number, normalised: boolean) => {
+      const f = stroke(d, BONE, width);
+      f.setAttribute("class", "cl-flow");
+      f.setAttribute("stroke-linecap", "butt");
+      if (normalised) f.setAttribute("pathLength", "1");
+      gFlow.append(f);
+      return f;
+    };
 
     const stroke = (d: string, color: string, width: number, opacity?: number) => {
       const p = svgEl("path", {
@@ -301,18 +353,40 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
       return s;
     };
 
-    /* ---------- the chooser tiles hang from the first stretch of ribbon ---------- */
-    const tileEls = [...stage.querySelectorAll<HTMLElement>("[data-tile]")];
-    // Longest pole first, so when tiles stack the shorter, thicker pole sits on top.
-    for (const t of [...tileEls].reverse()) {
-      const r = rel(t);
-      const thick = t.dataset.weight === "thick";
-      const x = r.l + TILE_POLE;
-      const rad = thick ? 8 : 6;
-      const dim = dimmed(t.dataset.tile ?? "");
-      const s = pole(x, lineY + rad, r.t, thick ? SILK : SILK_HI, thick ? 5 : 2, false, dim);
-      const n = node(x, lineY, rad, thick ? SILK : SILK_HI, thick ? 4 : 2.5, dim);
-      reveals.push({ x, els: s ? [s, n] : [n] });
+    /* ---------- the chooser: a trunk drops from the first stretch of ribbon, one branch per row ---------- */
+    const rows = [...stage.querySelectorAll<HTMLElement>("[data-tile]")].map((t) => {
+      const head = t.querySelector<HTMLElement>(".cl-tile-head") ?? t;
+      const h = rel(head);
+      return {
+        id: t.dataset.tile ?? "",
+        thick: t.dataset.weight === "thick",
+        cx: h.l + RING_DX,
+        cy: h.t + h.h / 2,
+      };
+    });
+    if (rows.length) {
+      const trunkX = rows[0].cx + TRUNK_DX;
+      const elbow = narrow ? 10 : 12;
+      const forkR = 8;
+      // Longest branch first, so where branches share the trunk the shorter, thicker
+      // one sits on top. Sections that are not chosen go underneath the chosen one.
+      const order = [...rows].reverse().sort((a, b) => Number(dimmed(b.id)) - Number(dimmed(a.id)));
+      const branchEls: Element[] = [];
+      const flows: Element[] = [];
+      for (const r of order) {
+        const d = `M${trunkX} ${lineY + forkR} V${r.cy - elbow} A${elbow} ${elbow} 0 0 0 ${trunkX + elbow} ${r.cy} H${r.cx - RING_R}`;
+        const branch = stroke(d, r.thick ? SILK : SILK_HI, r.thick ? 5 : 2);
+        branch.setAttribute("class", "cl-stub");
+        if (dimmed(r.id)) branch.setAttribute("data-dim", "1");
+        gStubs.append(branch);
+        branchEls.push(branch);
+
+        const flow = flowPath(d, r.thick ? 2.5 : 1.5, true);
+        flows.push(flow);
+        flowEls[r.id] = flow;
+      }
+      const fork = node(trunkX, lineY, forkR, SILK, 4, false);
+      reveals.push({ x: trunkX, els: [...branchEls, ...flows, fork] });
     }
 
     /* ---------- the ribbon: a level start, then a wave through every stop ---------- */
@@ -352,16 +426,14 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
           const cardBottom = cardTop + s.card.offsetHeight;
           const rad = big ? 10 : s.thick ? 8 : 6;
           const color = s.thick || s.maintained || big ? SILK : SILK_HI;
-          const stub = pole(
-            s.nx,
-            s.above ? s.ny - rad : s.ny + rad,
-            s.above ? cardBottom : cardTop,
-            color,
-            s.thick ? 5 : 2,
-            s.maintained,
-            false,
-          );
-          if (stub) revealEls.push(stub);
+          const poleFrom = s.above ? s.ny - rad : s.ny + rad;
+          const poleTo = s.above ? cardBottom : cardTop;
+          const stub = pole(s.nx, poleFrom, poleTo, color, s.thick ? 5 : 2, s.maintained, false);
+          if (stub) {
+            revealEls.push(stub);
+            s.flowEl = flowPath(`M${s.nx} ${poleFrom} V${poleTo}`, s.thick ? 2.5 : 1.5, true);
+            revealEls.push(s.flowEl);
+          }
           s.nodeEl = node(s.nx, s.ny, rad, color, big ? 4 : s.thick ? 4 : 2.5, false);
           revealEls.push(s.nodeEl);
         }
@@ -369,6 +441,21 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
         px = s.nx;
         py = s.ny;
       }
+
+      // A dash that can run along the first stretch of the ribbon, from its start to
+      // the first stop. It goes with choosing a section.
+      const lead = wave(levelEnd, lineY, first.nx, first.ny);
+      ribbonFlow = flowPath(
+        `M${startX} ${lineY} L${levelEnd} ${lineY} ${lead.slice(lead.indexOf("C"))}`,
+        first.thick ? 3 : 2,
+        false,
+      );
+      ribbonFlow.classList.add("px");
+      const flowLen = ribbonFlow.getTotalLength();
+      ribbonFlow.style.setProperty("--len", `${flowLen}px`);
+      ribbonFlowMs = Math.round(clamp(flowLen * 1.3, 900, 1800));
+      ribbonFlow.style.setProperty("--dur", `${ribbonFlowMs}ms`);
+      reveals.push({ x: startX, els: [ribbonFlow] });
 
       gGhost.append(
         svgEl("path", {
@@ -392,7 +479,20 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
       if (!drawAll && window.scrollY - pinTop < 40) introStart = performance.now();
     }
 
+    // Choosing a section sends a bright dash down its branch, along the ribbon
+    // and down the pole of the first card, one after the other.
+    if (mode !== lastMode) {
+      lastMode = mode;
+      if (mode !== "everything") {
+        playFlow(mode);
+        pulse(ribbonFlow, 350);
+        pulse(stops[0]?.flowEl, 350 + Math.round(ribbonFlowMs * 0.85));
+      }
+    }
+
+    quiet = true;
     update();
+    quiet = false;
   }
 
   function update() {
@@ -467,6 +567,8 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
       if (next >= 0) {
         stops[next].card.classList.add("is-current");
         stops[next].nodeEl?.classList.add("is-cur");
+        // Reading on to the next card sends a dash down its pole.
+        if (!quiet) pulse(stops[next].flowEl);
       }
       reading = next;
     }
@@ -501,7 +603,7 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
 
   /** Tabbing to something off screen brings it into view (the track is clipped, so the browser will not). */
   function onFocusIn(e: FocusEvent) {
-    if (!horizontal || suspendFocus || !(e.target instanceof HTMLElement)) return;
+    if (!horizontal || !(e.target instanceof HTMLElement)) return;
     const r = e.target.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) return;
     if (r.left >= 24 && r.right <= W - 24) return;
@@ -510,22 +612,56 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
     window.scrollTo({ top: pinTop + target * SPEED, behavior: "instant" });
   }
 
-  function goToStart() {
-    if (!horizontal || !stops.length) return false;
-    const target = clamp(stops[0].left - W * 0.12, 0, maxX);
-    const behavior: ScrollBehavior = currentX < target && target - currentX < 2.2 * W ? "smooth" : "instant";
-    suspendFocus = true;
-    window.setTimeout(() => {
-      suspendFocus = false;
-    }, 1000);
-    window.scrollTo({ top: pinTop + target * SPEED, behavior });
-    return true;
+  /** Pointing at a chooser row or a card, or tabbing to one, sends a dash down its branch or pole. */
+  function rowOf(target: EventTarget | null) {
+    return target instanceof Element ? target.closest<HTMLElement>("[data-tile]") : null;
+  }
+
+  function cardOf(target: EventTarget | null) {
+    return target instanceof Element ? target.closest<HTMLElement>("[data-card]") : null;
+  }
+
+  function pulseCard(card: HTMLElement) {
+    pulse(stops.find((s) => s.card === card)?.flowEl);
+  }
+
+  function onOver(e: MouseEvent) {
+    const row = rowOf(e.target);
+    if (row !== litRow) {
+      litRow = row;
+      if (row && !(row as HTMLButtonElement).disabled) playFlow(row.dataset.tile ?? "");
+    }
+    const card = row ? null : cardOf(e.target);
+    if (card !== litCard) {
+      litCard = card;
+      if (card) pulseCard(card);
+    }
+  }
+
+  function onOut(e: MouseEvent) {
+    const to = e.relatedTarget as Node | null;
+    if (litRow && !litRow.contains(to)) litRow = null;
+    if (litCard && !litCard.contains(to)) litCard = null;
+  }
+
+  function onRowFocus(e: FocusEvent) {
+    if (!(e.target instanceof HTMLElement) || !e.target.matches(":focus-visible")) return;
+    const row = rowOf(e.target);
+    if (row) {
+      playFlow(row.dataset.tile ?? "");
+      return;
+    }
+    const card = cardOf(e.target);
+    if (card) pulseCard(card);
   }
 
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", scheduleRefresh);
   window.addEventListener("hashchange", scheduleRefresh);
   stage.addEventListener("focusin", onFocusIn);
+  stage.addEventListener("focusin", onRowFocus);
+  stage.addEventListener("mouseover", onOver);
+  stage.addEventListener("mouseout", onOut);
   reducedMq.addEventListener("change", scheduleRefresh);
   const ro = new ResizeObserver(scheduleRefresh);
   if (view) ro.observe(view);
@@ -538,13 +674,15 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
 
   return {
     refresh,
-    goToStart,
     destroy() {
       destroyed = true;
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", scheduleRefresh);
       window.removeEventListener("hashchange", scheduleRefresh);
       stage.removeEventListener("focusin", onFocusIn);
+      stage.removeEventListener("focusin", onRowFocus);
+      stage.removeEventListener("mouseover", onOver);
+      stage.removeEventListener("mouseout", onOut);
       reducedMq.removeEventListener("change", scheduleRefresh);
       ro.disconnect();
       if (raf) cancelAnimationFrame(raf);

@@ -85,12 +85,12 @@
       "css": ".ds-res{position:relative;width:320px;padding:18px 0 0;color:#EAE2CE}.ds-res::before{content:'';position:absolute;left:0;top:0;width:56px;height:2px;background:#F0677A}.ds-res h3{margin:0;font:600 19px/1.1 'Zilla Slab',Georgia,serif}.ds-res ul{margin:8px 0 0;padding:0;list-style:none}.ds-res li{display:grid;grid-template-columns:82px 1fr;align-items:baseline;gap:0 12px;padding:8px 0 7px;border-top:1px solid rgba(234,226,206,.18)}.ds-res b{font:600 27px/1 'Zilla Slab',Georgia,serif;letter-spacing:-.01em}.ds-res span{font:400 13.5px/1.4 'Hanken Grotesk',system-ui,sans-serif;color:#DCD5C2}"
     },
     {
-      "name": "Chooser Tile",
+      "name": "Chooser Row",
       "kind": "nav",
       "refersTo": "tile",
-      "description": "A button that picks a section, stacked three to a column: text with a bar on top that widens to full width on hover or when chosen. The legend shows the line weight it stands for.",
-      "html": "<button class=\"ds-tile\"><span class=\"ds-name\">Section name</span><span class=\"ds-text\">One line about the section.</span><span class=\"ds-legend\"><svg viewBox=\"0 0 40 12\" width=\"40\" height=\"12\" aria-hidden=\"true\"><line x1=\"3\" y1=\"6\" x2=\"37\" y2=\"6\" stroke=\"#D42B43\" stroke-width=\"8\" stroke-linecap=\"round\"/></svg><span>Legend</span><span class=\"ds-go\">Open</span></span></button>",
-      "css": ".ds-tile{position:relative;display:flex;flex-direction:column;align-items:stretch;width:380px;padding:13px 0 6px;text-align:left;color:#EAE2CE;background:none;border:0;cursor:pointer}.ds-tile::before{content:'';position:absolute;left:0;top:0;width:56px;height:4px;background:#D42B43;transition:width .55s cubic-bezier(.2,.8,.2,1)}.ds-tile:hover::before{width:100%}.ds-tile:focus-visible{outline:3px solid #F0677A;outline-offset:3px}.ds-name{font:600 22px/1.1 'Zilla Slab',Georgia,serif}.ds-text{margin-top:4px;font:400 13px/1.35 'Hanken Grotesk',system-ui,sans-serif;color:#CFC8B6}.ds-legend{display:flex;align-items:center;gap:9px;margin-top:auto;padding-top:5px;font:500 12px/1.2 'Hanken Grotesk',system-ui,sans-serif;color:#A9B0BE}.ds-legend svg{color:#D42B43}.ds-go{margin-left:auto;font-weight:600;color:#F0677A}"
+      "description": "A button that picks a section, stacked three to a column as stations on branches from the ribbon: a ring that fills on hover or when chosen, the name, one short dim line, and an arrow that becomes a close mark once chosen. A bright dash runs down the branch on hover or choice. Choosing does not scroll the page.",
+      "html": "<button class=\"ds-row\"><span class=\"ds-head\"><span class=\"ds-name\">Section name</span><svg viewBox=\"0 0 20 12\" width=\"20\" height=\"12\" aria-hidden=\"true\"><path d=\"M1 6h17M13 1.5 18 6l-5 4.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></span><span class=\"ds-line\">One short line about it</span></button>",
+      "css": ".ds-row{position:relative;display:flex;flex-direction:column;align-items:stretch;width:380px;padding:12px 0 12px 46px;text-align:left;color:#EAE2CE;background:none;border:0;cursor:pointer}.ds-head{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;height:33px}.ds-head::before{content:'';position:absolute;left:-32px;top:50%;width:16px;height:16px;margin-top:-8px;border:3px solid #D42B43;border-radius:50%;background:#0E1420;transition:background-color .3s,transform .45s cubic-bezier(.2,.8,.2,1)}.ds-row:hover .ds-head::before{background:#D42B43;transform:scale(1.2)}.ds-row:focus-visible{outline:3px solid #F0677A;outline-offset:3px}.ds-name{font:600 28px/1.2 'Zilla Slab',Georgia,serif;white-space:nowrap}.ds-row:hover .ds-name{color:#fff}.ds-head svg{flex:none;color:#A9B0BE;transition:transform .4s cubic-bezier(.2,.8,.2,1),color .25s}.ds-row:hover .ds-head svg{color:#F0677A;transform:translateX(5px)}.ds-line{margin-top:2px;font:400 14px/1.4 'Hanken Grotesk',system-ui,sans-serif;color:#A9B0BE}"
     },
     {
       "name": "Button",
@@ -163,7 +163,7 @@
       "Do use #F0677A for any small red text or link on ink and keep #D42B43 for lines and bars.",
       "Do state a role and a check source on every card, and keep the who-did-what line and tag visible on folded cards.",
       "Do mark each card with a bar on the side nearest the ribbon instead of boxing it.",
-      "Do keep tiles as buttons that choose a section and move focus to its heading."
+      "Do keep the choices as buttons that choose a section without scrolling the page or moving focus."
     ],
     "donts": [
       "Don't put fills, borders, shadows or gradients behind cards or tiles.",

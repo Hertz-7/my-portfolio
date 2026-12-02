@@ -23,7 +23,7 @@ LAYOUT. The line runs left to right. The page is a pinned window; vertical scrol
 
 STORY. The visitor sees a record they can follow, then sees that each claim names its role and its source. They believe the pairing: production agentic AI plus ownership of the platform underneath. They then email, open the résumé PDF, or open a live link to check a claim.
 
-FIRST VIEWPORT. The name sits above the line with one sentence and two text links (Email me, Résumé). The ribbon draws itself across the middle of the window; below it hang the three chooser choices (Work experience, Research and education, Personal work) on poles from the line. Nothing else. The visitor sees the line and the choice before they scroll.
+FIRST VIEWPORT. The name sits above the line with one sentence and two text links (Email me, Résumé). The ribbon draws itself across the middle of the window; below it the three chooser choices (Work experience, Research and education, Personal work) hang as a small route map: a trunk drops from the line and each choice is a ring on its own branch, with the name, one short dim line and an arrow. Choosing one does not scroll the page; the chosen section is already the first thing on the track. Nothing else. The visitor sees the line and the choice before they scroll.
 
 FORM. Provenance ribbon, from the bolder roll, seed key `7043eb8a`; a challenger in the roll, not the assigned lead. Built with the hybrid chooser (reference prototype: `D:\projects\myWork\portfolio-redesign\prototypes\hybrid-chooser.html`). Build path used: code-led, with that working prototype as the approved visual reference, because the comp-led gates measure generated raster comps and no raster comp exists for this direction.
 

@@ -21,9 +21,11 @@ export interface LineDef {
   name: string;
   /** Thick = built or architected for an employer. Thin = my own work. */
   weight: "thick" | "thin";
-  /** Chooser tile description. */
+  /** Chooser row: the few words shown under the name. */
+  blurb: string;
+  /** Chooser row: the full description, read out by screen readers only. */
   tile: string;
-  /** Plain-words label next to the line swatch on the tile. */
+  /** Chooser row: who the work was for, read out by screen readers only. */
   legend: string;
 }
 
@@ -32,6 +34,7 @@ export const LINES: Record<LineId, LineDef> = {
     id: "work",
     name: "Work experience",
     weight: "thick",
+    blurb: "Four jobs, 2023 to now",
     tile: "Four jobs, from React intern to leading engineering at QLU.ai, and now MindHYVE.ai™.",
     legend: "Employer work",
   },
@@ -39,6 +42,7 @@ export const LINES: Record<LineId, LineDef> = {
     id: "research",
     name: "Research and education",
     weight: "thin",
+    blurb: "Degree, paper, SemEval entry",
     tile: "My degree, a research paper on political bias in news, and a SemEval entry.",
     legend: "My own work",
   },
@@ -46,6 +50,7 @@ export const LINES: Record<LineId, LineDef> = {
     id: "personal",
     name: "Personal work",
     weight: "thin",
+    blurb: "Workshop website and software",
     tile: "Outside my job: a website and software for a metal fabrication workshop.",
     legend: "My own work",
   },

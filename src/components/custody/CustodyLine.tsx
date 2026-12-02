@@ -231,7 +231,6 @@ export function CustodyLine() {
   const stageRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const engineRef = useRef<Engine | null>(null);
-  const scrollAfterChoose = useRef(false);
   const [mode, setMode] = useState<Mode>("everything");
   const [announce, setAnnounce] = useState("");
   // The chooser does nothing until this component has hydrated, so it stays
@@ -270,29 +269,15 @@ export function CustodyLine() {
     };
   }, []);
 
-  // Re-measure after the stop list changes, then (if the visitor chose) move to the section.
+  // Re-measure after the stop list changes. Choosing a section does not move the
+  // page or the keyboard focus: the chosen section is already the first thing on
+  // the track, beside the choices, and the status line announces the change.
   useLayoutEffect(() => {
     engineRef.current?.refresh();
-    if (!scrollAfterChoose.current) return;
-    scrollAfterChoose.current = false;
-    const stage = stageRef.current;
-    if (!stage) return;
-    const moved = engineRef.current?.goToStart() ?? false;
-    const heading = stage.querySelector<HTMLElement>(".cl-head h2");
-    if (!moved && heading) {
-      // Plain vertical list: bring the first heading to the top of the screen.
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const top = heading.getBoundingClientRect().top + window.scrollY - 48;
-      window.scrollTo({ top: Math.max(0, top), behavior: reduced ? "auto" : "smooth" });
-    }
-    // Keyboard and screen-reader users follow the page: focus the first section
-    // heading, so the next Tab reaches the content instead of the other tiles.
-    heading?.focus({ preventScroll: true });
   }, [mode]);
 
   function choose(next: Mode) {
     if (next === mode) return;
-    scrollAfterChoose.current = true;
     setMode(next);
     setAnnounce(next === "everything" ? "Showing everything" : `Showing ${LINES[next].name}`);
     try {
@@ -337,31 +322,42 @@ export function CustodyLine() {
                       disabled={!ready}
                       aria-pressed={selected}
                       aria-labelledby={`tile-${id}-name`}
-                      aria-describedby={`tile-${id}-text tile-${id}-legend`}
+                      aria-describedby={`tile-${id}-text`}
+                      title={selected ? "Show everything" : undefined}
                       onClick={() => choose(selected ? "everything" : id)}
                     >
-                      <span className="cl-tile-name" id={`tile-${id}-name`}>
-                        {line.name}
-                      </span>
-                      <span className="cl-tile-text" id={`tile-${id}-text`}>
-                        {line.tile}
-                      </span>
-                      <span className="cl-legend" id={`tile-${id}-legend`}>
-                        <svg viewBox="0 0 46 12" aria-hidden="true" focusable="false">
-                          <line
-                            x1="3"
-                            y1="6"
-                            x2="43"
-                            y2="6"
-                            stroke="currentColor"
-                            strokeWidth={line.weight === "thick" ? 8 : 3}
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                        <span>{line.legend}</span>
-                        <span className="cl-go" aria-hidden="true">
-                          {selected ? "Show everything" : "Open"}
+                      <span className="cl-tile-head">
+                        <span className="cl-tile-name" id={`tile-${id}-name`}>
+                          {line.name}
                         </span>
+                        {selected ? (
+                          <svg className="cl-x" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                            <path
+                              d="M1.5 1.5l9 9M10.5 1.5l-9 9"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        ) : (
+                          <svg className="cl-tile-arrow" viewBox="0 0 20 12" aria-hidden="true" focusable="false">
+                            <path
+                              d="M1 6h17M13 1.5 18 6l-5 4.5"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        )}
+                      </span>
+                      <span className="cl-tile-blurb" aria-hidden="true">
+                        {line.blurb}
+                      </span>
+                      <span className="sr-only" id={`tile-${id}-text`}>
+                        {line.tile} {line.legend}.{selected ? " Press to show everything." : ""}
                       </span>
                     </button>
                   );
