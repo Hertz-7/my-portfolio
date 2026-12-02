@@ -1024,6 +1024,30 @@ html:has(.cl) {
   opacity: 0.25;
 }
 
+/* The constant pulse along the main ribbon (engine.ts): bright dashes flowing
+   forward all the time. engine.ts sets the dash pattern, each stretch's start
+   phase (--o) and the period (--pd), and clips them to the drawn part of the
+   ribbon; only stretches near the window run (.live). */
+.cl-ambient {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+
+.cl-ambient.live {
+  opacity: 0.8;
+  animation: cl-ambient linear infinite;
+}
+
+@keyframes cl-ambient {
+  from {
+    stroke-dashoffset: var(--o);
+  }
+  to {
+    stroke-dashoffset: calc(var(--o) - var(--pd));
+  }
+}
+
 /* the node of the card being read: larger, filled */
 .cl-node {
   transform-box: fill-box;
@@ -1042,6 +1066,10 @@ html:has(.cl) {
   .cl[data-engine="on"] .cl-hero > :not(h1),
   .cl[data-engine="on"] .cl-tile:nth-child(n) {
     animation: none;
+  }
+
+  .cl-ambient {
+    display: none;
   }
 
   .cl *,

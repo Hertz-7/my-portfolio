@@ -40,6 +40,16 @@ const SPEED = 1.25;
 /** The ribbon is drawn up to this share of the viewport width. */
 const HEAD_SHARE = 0.86;
 const INTRO_MS = 1500;
+/*
+ * The constant pulse: bright dashes flow along the whole drawn ribbon, forever.
+ * One dash every AMB_PERIOD px, each AMB_DASH px long, moving at AMB_SPEED px a
+ * second. Every stretch of ribbon starts its pattern where the one before it
+ * ended and all of them keep one clock, so the dashes run on unbroken.
+ */
+const AMB_PERIOD = 520;
+const AMB_DASH = 84;
+const AMB_SPEED = 170;
+const AMB_MS = Math.round((AMB_PERIOD / AMB_SPEED) * 1000);
 /** Below this the page stays a vertical list. */
 const MIN_W = 340;
 const MIN_H = 700;
@@ -85,6 +95,10 @@ interface Seg {
   length: number;
   x0: number;
   x1: number;
+  /** The constant pulse on this stretch of ribbon: a pattern of bright dashes flowing forward. */
+  amb: SVGPathElement;
+  /** Whether that pulse is running (only stretches near the window are). */
+  live: boolean;
 }
 
 interface Reveal {
@@ -134,6 +148,8 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
   let segs: Seg[] = [];
   let reveals: Reveal[] = [];
   let nib: SVGCircleElement | null = null;
+  /** Clips the constant pulse to the part of the ribbon that has been drawn. */
+  let reachClip: SVGRectElement | null = null;
   let drawAll = false;
   let introStart = 0;
   let firstRun = true;
@@ -192,6 +208,7 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
     reveals = [];
     stops = [];
     nib = null;
+    reachClip = null;
     flowEls = {};
     ribbonFlow = null;
     if (rail) rail.dataset.hidden = "true";
@@ -303,7 +320,15 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
     const gStubs = svgEl("g", {});
     const gFlow = svgEl("g", {});
     const gNodes = svgEl("g", {});
-    svg.append(gGhost, gSegs, gStubs, gFlow, gNodes);
+    // The constant pulse is clipped to the drawn part of the ribbon: update() sets the clip's width.
+    const gAmb = svgEl("g", { "clip-path": "url(#cl-reach)" });
+    const defs = svgEl("defs", {});
+    const clip = svgEl("clipPath", { id: "cl-reach" });
+    reachClip = svgEl("rect", { x: -60, y: 0, width: 0, height: H });
+    clip.append(reachClip);
+    defs.append(clip);
+    let ambCum = 0; // how far along the ribbon the next stretch starts
+    svg.append(defs, gGhost, gSegs, gAmb, gStubs, gFlow, gNodes);
     flowEls = {};
     ribbonFlow = null;
 
@@ -409,7 +434,20 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
           p.style.strokeDashoffset = String(length);
           gSegs.append(p);
         }
-        segs.push({ els, length, x0, x1 });
+
+        // The constant pulse: the same curve, dashed, with its pattern phase set to
+        // where this stretch sits along the whole ribbon (see AMB_* above).
+        const amb = stroke(d, BONE, thick ? 3 : 2);
+        amb.setAttribute("class", "cl-ambient");
+        amb.setAttribute("stroke-linecap", "butt");
+        amb.style.strokeDasharray = `${AMB_DASH} ${AMB_PERIOD - AMB_DASH}`;
+        amb.style.setProperty("--o", `${ambCum % AMB_PERIOD}px`);
+        amb.style.setProperty("--pd", `${AMB_PERIOD}px`);
+        amb.style.animationDuration = `${AMB_MS}ms`;
+        gAmb.append(amb);
+        ambCum += length;
+
+        segs.push({ els, length, x0, x1, amb, live: false });
       };
 
       addSeg(`M${startX} ${lineY} L${levelEnd} ${lineY}`, startX, levelEnd, first.thick);
@@ -512,12 +550,27 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
       else schedule();
     }
 
+    if (reachClip) reachClip.setAttribute("width", String(Math.max(0, reach + 60)));
+
     let active = -1;
     let activeF = 0;
     segs.forEach((s, i) => {
       const f = clamp((reach - s.x0) / (s.x1 - s.x0 || 1), 0, 1);
       const off = String(s.length * (1 - f));
       for (const p of s.els) p.style.strokeDashoffset = off;
+
+      // Only stretches near the window run their pulse. They all join the same clock,
+      // so one that comes into view is in step with the ones already running.
+      const live = f > 0 && s.x1 > x - 120 && s.x0 < x + W + 120;
+      if (live !== s.live) {
+        s.live = live;
+        if (live) {
+          s.amb.style.animationDelay = `${-(performance.now() % AMB_MS)}ms`;
+          s.amb.classList.add("live");
+        } else {
+          s.amb.classList.remove("live");
+        }
+      }
       if (!drawAll && f > 0 && f < 1) {
         active = i;
         activeF = f;
