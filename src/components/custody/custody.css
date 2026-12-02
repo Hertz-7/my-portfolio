@@ -792,6 +792,8 @@ html:has(.cl) {
 .cl[data-layout="h"] .cl-view {
   position: sticky;
   top: 0;
+  /* the small viewport height: it stays put when a phone's address bar slides away */
+  height: 100vh;
   height: 100svh;
   overflow: clip;
 }
@@ -843,6 +845,22 @@ html:has(.cl) {
 
 .cl[data-layout="h"] .cl-stops [data-card] {
   pointer-events: auto;
+}
+
+/* Before the engine has run, the stops are not in place (in the horizontal layout
+   they all sit at the left edge) and the page has not yet narrowed itself to the
+   chosen section. The layout is already the final one at first paint
+   (app/page.tsx picks it), so keep the stops out of sight until engine.ts has
+   laid them out. If the engine never starts, show them after 6s anyway. */
+.js .cl[data-engine="idle"] .cl-stops {
+  visibility: hidden;
+  animation: cl-visible 0s 6s forwards;
+}
+
+@keyframes cl-visible {
+  to {
+    visibility: visible;
+  }
 }
 
 .cl[data-layout="h"] .cl-stop {

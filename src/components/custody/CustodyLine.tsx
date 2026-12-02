@@ -32,16 +32,18 @@ interface Entry {
 }
 
 /**
- * The URL hash carries the chosen section (#work, #research, #personal) so a
- * section can be shared. Returns null for hashes that are not about the
- * section (#draw, #main-content), which must leave the current choice alone.
+ * The URL hash carries the chosen section (#work, #research, #personal, or #all
+ * for everything) so a section can be shared. With no hash a visitor arrives on
+ * Work experience. Returns null for hashes that are not about the section
+ * (#draw, #main-content), which must leave the current choice alone.
  */
 function modeFromHash(): Mode | null {
   const hash = window.location.hash.slice(1);
-  if (!hash) return "everything";
+  if (!hash) return "work";
   const tokens = hash.split(",");
   const found = LINE_ORDER.find((l) => tokens.includes(l));
-  return found ?? null;
+  if (found) return found;
+  return tokens.includes("all") ? "everything" : null;
 }
 
 function labelFor(stop: Stop): string {
@@ -162,7 +164,8 @@ function StopBody({
 }: {
   entry: Entry;
   mode: Mode;
-  onChoose: (m: Mode) => void;
+  /** `toStart`: also scroll back to the beginning, where the name and the choices are. */
+  onChoose: (m: Mode, toStart?: boolean) => void;
 }) {
   const { stop } = entry;
   if (entry.kind === "more") {
@@ -171,11 +174,11 @@ function StopBody({
         <h2>Read another section</h2>
         <div className="cl-row">
           {LINE_ORDER.filter((l) => l !== mode).map((l) => (
-            <button key={l} type="button" className="cl-btn" onClick={() => onChoose(l)}>
+            <button key={l} type="button" className="cl-btn" onClick={() => onChoose(l, true)}>
               {LINES[l].name}
             </button>
           ))}
-          <button type="button" className="cl-btn is-quiet" onClick={() => onChoose("everything")}>
+          <button type="button" className="cl-btn is-quiet" onClick={() => onChoose("everything", true)}>
             Show everything
           </button>
         </div>
@@ -231,7 +234,14 @@ export function CustodyLine() {
   const stageRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const engineRef = useRef<Engine | null>(null);
+  // The server renders every section, so a visitor without JavaScript (or a
+  // crawler) gets all of the content. Once running, the page opens on the section
+  // the URL names, or on Work experience (see modeFromHash).
   const [mode, setMode] = useState<Mode>("everything");
+  // True once that choice has been applied. The engine waits for it, so the first
+  // track it draws is the chosen section and not the whole record.
+  const [modeReady, setModeReady] = useState(false);
+  const toStartAfter = useRef(false);
   const [announce, setAnnounce] = useState("");
   // The chooser does nothing until this component has hydrated, so it stays
   // disabled (not focusable, not clickable) until then. false on the server and
@@ -245,17 +255,20 @@ export function CustodyLine() {
   const entries = useMemo(() => buildEntries(mode), [mode]);
 
   useEffect(() => {
-    const read = () => {
-      const next = modeFromHash();
+    const read = (first: boolean) => {
+      const next = modeFromHash() ?? (first ? "work" : null);
       if (next) setMode(next);
+      if (first) setModeReady(true);
     };
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
+    read(true);
+    const onHash = () => read(false);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   // Start the engine once fonts have settled, so the line is measured on final layout.
   useEffect(() => {
+    if (!modeReady) return;
     let cancelled = false;
     const start = () => {
       if (cancelled || !stageRef.current || !svgRef.current) return;
@@ -267,22 +280,29 @@ export function CustodyLine() {
       engineRef.current?.destroy();
       engineRef.current = null;
     };
-  }, []);
+  }, [modeReady]);
 
-  // Re-measure after the stop list changes. Choosing a section does not move the
-  // page or the keyboard focus: the chosen section is already the first thing on
-  // the track, beside the choices, and the status line announces the change.
+  // Re-measure after the stop list changes. Choosing a section from the choices
+  // does not move the page or the keyboard focus: the chosen section is already
+  // the first thing on the track, beside the choices, and the status line
+  // announces the change. Choosing one from the end of the track ("Read another
+  // section") scrolls back to the beginning, where the name and the choices are.
   useLayoutEffect(() => {
     engineRef.current?.refresh();
+    if (!toStartAfter.current) return;
+    toStartAfter.current = false;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   }, [mode]);
 
-  function choose(next: Mode) {
+  function choose(next: Mode, toStart = false) {
     if (next === mode) return;
+    toStartAfter.current = toStart;
     setMode(next);
     setAnnounce(next === "everything" ? "Showing everything" : `Showing ${LINES[next].name}`);
     try {
       const keep = window.location.hash.includes("draw") ? ",draw" : "";
-      const hash = next === "everything" ? (keep ? `#${keep.slice(1)}` : "") : `#${next}${keep}`;
+      const hash = `#${next === "everything" ? "all" : next}${keep}`;
       window.history.replaceState(null, "", window.location.pathname + window.location.search + hash);
     } catch {
       /* the URL is a convenience, not required */
@@ -290,7 +310,8 @@ export function CustodyLine() {
   }
 
   return (
-    <div className="cl" ref={stageRef} data-engine="idle" data-mode={mode}>
+    // data-layout is set on this element before hydration by the script in app/page.tsx.
+    <div className="cl" ref={stageRef} data-engine="idle" data-mode={mode} suppressHydrationWarning>
       <div className="cl-pin">
         <div className="cl-view">
           <div className="cl-track">

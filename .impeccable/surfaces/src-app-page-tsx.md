@@ -31,4 +31,4 @@ FINISH. unreviewed and undocumented is unfinished; this build ends with the fini
 
 ## Unresolved decisions (owner's)
 
-Sidra Steel public naming and role label; whether ShopERP, ShopManager and Window quote are shown; PropNerd role; primary CTA; fate of the case-study pages (still reachable by URL, not linked from the new home); headline; career track; research dates and roles; freelance wording; chooser default; section and tile names. PRODUCT.md still records the teal palette and Bricolage/Plex fonts as binding; the owner must approve lifting them.
+Sidra Steel public naming and role label; whether ShopERP, ShopManager and Window quote are shown; PropNerd role; primary CTA; fate of the case-study pages (still reachable by URL, not linked from the new home); headline; career track; research dates and roles; freelance wording; section and tile names. (Chooser default is decided: a visitor arrives on Work experience.) PRODUCT.md still records the teal palette and Bricolage/Plex fonts as binding; the owner must approve lifting them.

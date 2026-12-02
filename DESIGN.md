@@ -170,6 +170,8 @@ Stops follow along a track: each stop is spaced at least clamp(190px, 19% of win
 
 The card nearest 45% of the window width is the one being read. Card widths: clamp(270px, 21vw, 330px); child cards clamp(250px, 19vw, 300px); results clamp(280px, 23vw, 350px); section heads and "read another" clamp(280px, 26vw, 380px); closing clamp(300px, 31vw, 460px). Below 700px wide these become 280/262/290/280/300px.
 
+The window height the layout uses is the small viewport height (`100svh`, read through an invisible probe element in engine.ts), not `innerHeight`. A phone's address bar slides away as you scroll and changes `innerHeight` without the page's real size changing; using it would rebuild the whole line mid-scroll and could flip the page between the ribbon and the plain list. A resize rebuilds the line only when the window's width or small height really changed.
+
 Plain-list fallback (no JavaScript, reduced motion, under 700px tall or 340px wide): a single column up to 1200px, cards 560px, each stop indented 38px from a left spine (2px silk-hi, 4px silk for employer stops) with a ring node; the ribbon and progress strip are hidden, the choices are a column of at most 460px with 10px between rows, their rings sit on a plain rail (4px silk from the Work ring, 2px silk-hi below it) instead of branches, and without JavaScript the rows are inert summaries.
 
 ### Named Rules
@@ -205,6 +207,9 @@ A button, not a link: it picks a section. Choosing does not scroll the page or m
 - **Hover and keyboard focus:** the ring fills (silk, or silk-hi for thin) and grows 1.2x, the name goes white, the arrow turns silk-hi and leans 5px forward, and a bone dash runs once down the branch from the ribbon to the ring (0.85s, the one curve). Focus also draws the 3px outline around the row.
 - **Chosen:** the ring stays filled, the arrow becomes a close mark (12px, silk-hi) that turns a quarter on hover, the tooltip says "Show everything" and screen readers hear "Press to show everything". Choosing a row sends the same dash down its branch. Rows do not move when one is chosen.
 - **Unchosen while another is chosen:** name in dim, the line under it at 70% dim, ring at 50% opacity, branch at 25%.
+- **On arrival:** Work experience is already chosen (unless the URL names another section: `#research`, `#personal`, or `#all` for everything). The server still renders every section, so a visitor without JavaScript gets all of it; once the page is running it narrows to the chosen section before anything is shown.
+- **First paint:** a small script in `app/page.tsx` sets the layout (horizontal or plain list) before the first paint, using the engine's own test, so the page never shows the plain list and then jumps to the ribbon. Until the engine has laid the stops out they stay hidden (they show anyway after 6s if the engine never starts).
+- **From the end of the track:** choosing a section from "Read another section" (or "Show everything") scrolls smoothly back to the beginning, where the name and the choices are. Choosing from the rows at the beginning never scrolls.
 - Disabled until hydrated. Pressing the chosen row returns to everything.
 
 ### Section Head

@@ -138,6 +138,22 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
   const railLine = rail?.querySelector<HTMLElement>("[data-rail-line]") ?? null;
   const railStop = rail?.querySelector<HTMLElement>("[data-rail-stop]") ?? null;
 
+  /*
+   * The window's "small" height: what is left with a phone's address bar showing.
+   * A phone's bar slides away as you scroll, which changes window.innerHeight (and
+   * fires resize) without the page's real size changing. The small height does not
+   * move, so the layout decision and the rebuild-on-resize rule use it instead.
+   * An invisible element 100svh tall is how CSS lets a script read it.
+   */
+  const probe = document.createElement("i");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText =
+    "position:fixed;left:0;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
+  stage.append(probe);
+  const stableHeight = () => probe.offsetHeight || window.innerHeight;
+  let seenW = window.innerWidth;
+  let seenH = stableHeight();
+
   let horizontal = false;
   let W = 0;
   let H = 0;
@@ -229,7 +245,7 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
 
   function refresh() {
     if (destroyed) return;
-    const want = !reducedMq.matches && window.innerWidth >= MIN_W && window.innerHeight >= MIN_H;
+    const want = !reducedMq.matches && window.innerWidth >= MIN_W && stableHeight() >= MIN_H;
     if (!want || !pin || !view || !track || !axis) {
       vertical();
       return;
@@ -708,8 +724,18 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
     if (card) pulseCard(card);
   }
 
+  /** A resize rebuilds the line only when the window really changed size, not when a phone's address bar came or went. */
+  function onResize() {
+    const w = window.innerWidth;
+    const h = stableHeight();
+    if (w === seenW && h === seenH) return;
+    seenW = w;
+    seenH = h;
+    scheduleRefresh();
+  }
+
   window.addEventListener("scroll", schedule, { passive: true });
-  window.addEventListener("resize", scheduleRefresh);
+  window.addEventListener("resize", onResize);
   window.addEventListener("hashchange", scheduleRefresh);
   stage.addEventListener("focusin", onFocusIn);
   stage.addEventListener("focusin", onRowFocus);
@@ -730,8 +756,9 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
     destroy() {
       destroyed = true;
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", scheduleRefresh);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("hashchange", scheduleRefresh);
+      probe.remove();
       stage.removeEventListener("focusin", onFocusIn);
       stage.removeEventListener("focusin", onRowFocus);
       stage.removeEventListener("mouseover", onOver);
