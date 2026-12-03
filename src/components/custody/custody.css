@@ -792,17 +792,21 @@ html:has(.cl) {
 .cl[data-layout="h"] .cl-view {
   position: sticky;
   top: 0;
-  /* the small viewport height: it stays put when a phone's address bar slides away */
+  /* The window as tall as it can get (address bar hidden), so no band is ever
+     left uncovered when a phone's address bar slides away. */
   height: 100vh;
-  height: 100svh;
+  height: 100lvh;
   overflow: clip;
 }
 
+/* Everything is laid out in a box the height of the window with the address bar
+   showing, pinned to the top. Nothing in it moves when the bar comes or goes. */
 .cl[data-layout="h"] .cl-track {
   position: absolute;
   top: 0;
   left: 0;
-  height: 100%;
+  height: 100vh;
+  height: 100svh;
 }
 
 .cl[data-layout="h"] .cl-first {

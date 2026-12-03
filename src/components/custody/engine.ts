@@ -255,7 +255,7 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
     stage.dataset.layout = "h";
     drawAll = /(^|[#,])draw(,|$)/.test(location.hash);
     W = view.clientWidth;
-    H = view.clientHeight;
+    H = track.offsetHeight; // the laid-out box (small viewport height), not the taller view around it
     stage.style.setProperty("--cl-w", `${W}px`);
     pinTop = pin.getBoundingClientRect().top + window.scrollY;
     const lineY = axis.offsetTop;
@@ -322,7 +322,7 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
     trackW = Math.max(W, Math.round(last ? last.left + last.cardW + W * 0.06 : W));
     maxX = trackW - W;
     track.style.width = `${trackW}px`;
-    pin.style.height = `${Math.round(maxX * SPEED + H)}px`;
+    pin.style.height = `${Math.round(maxX * SPEED + view.clientHeight)}px`;
 
     svg.setAttribute("width", String(trackW));
     svg.setAttribute("height", String(H));
