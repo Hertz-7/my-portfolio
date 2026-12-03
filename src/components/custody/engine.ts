@@ -320,6 +320,11 @@ export function createEngine(stage: HTMLElement, svg: SVGSVGElement): Engine {
 
     const last = stops[stops.length - 1];
     trackW = Math.max(W, Math.round(last ? last.left + last.cardW + W * 0.06 : W));
+    // On a wide window the closing cards fit on screen with the last project still
+    // left of the reading line. Add enough room at the end for it to reach the line,
+    // or it would never open.
+    const lastRead = [...stops].reverse().find((s) => s.kind === "card" || s.kind === "results");
+    if (lastRead) trackW = Math.max(trackW, Math.round(lastRead.left + lastRead.cardW / 2 + W * (1 - READ_AT)));
     maxX = trackW - W;
     track.style.width = `${trackW}px`;
     pin.style.height = `${Math.round(maxX * SPEED + view.clientHeight)}px`;

@@ -41,7 +41,7 @@ export const experiences: Experience[] = [
     description: [
       "Led engineering for 3 products (Dialer, Outreach automation, AI Voice SDR) across architecture, delivery, and release — managing 3 developers and 2 QA engineers.",
       "Architected and delivered the outreach automation platform as an event-driven system with workflows, scheduling, and Redis-backed background jobs for real-time updates.",
-      "Built QLU's AI Voice SDR and maintained the Twilio-based Dialer for high-volume autonomous outbound calls with WebSocket-driven call events.",
+      "Built QLU's AI Voice SDR and the Twilio-based Dialer for high-volume autonomous outbound calls with WebSocket-driven call events.",
       "Optimized complex SQL and Elasticsearch queries for AI People Search, improving performance by up to 90% on natural-language candidate search over millions of profiles.",
       "Executed zero-downtime migrations of user, credit, and subscription data across PostgreSQL, MySQL, and MS SQL Server for 1,500+ users.",
     ],
